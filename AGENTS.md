@@ -292,6 +292,11 @@ php -r "require_once 'include/db.php'; require_once 'include/ff_selftests.php'; 
   ```bash
   FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_smoke_test.py [--shots /pfad/zu/screenshots]
   ```
+* Bei Änderungen an Bedienabläufen der Kellner-App oder Station den Usability-Test ausführen. Er bedient die Oberfläche wie im Fest und **speichert wirklich** (Testtische 7771–7774), bricht ab, wenn ein Druck-Client online ist, und setzt danach alle neuen Zeilen, Zähler und AUTO_INCREMENT zurück (`tools/ui_usability_fixture.php`, Prüfsummen vorher/nachher). Läuft nur auf dem Server mit Datenbankzugang. Ergebnisse in `~/ff-usability-runs`; zwei Läufe ergeben einen Vorher/Nachher-Bericht:
+  ```bash
+  FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_usability_test.py --label nachher
+  python3 tools/ui_usability_test.py --compare ~/ff-usability-runs/vorher-….json ~/ff-usability-runs/nachher-….json --report bericht.html
+  ```
 * Bei Anpassung oder Erweiterung von Geschäftslogik (z. B. Storno, Rechnungsbeträge, Kapazitäten, Zahlungsmodi) sind entsprechende Testfälle in `include/ff_selftests.php` zu ergänzen.
 * Schreibende Kernabläufe liegen als Funktionen ohne Seiteneffekte in `include/` (`ff_order_flow.php`: fertig melden, abschließen, Teillieferung, wieder öffnen; `ff_payment.php`: Bezahlen/Rechnung; `ff_sammelrechnung.php`: Sammelrechnung bezahlen; `ff_auto_print.php`, `ff_bestellung_storno.php`, `ff_bestellung_verschieben.php`). Endpunkte rufen diese auf und lösen Events/Push selbst aus, erst nach dem `COMMIT`. Die Funktionen sperren mit `FOR UPDATE` und laufen in der Transaktion des Aufrufers (Selbsttests: eine gemeinsame Test-Transaktion); Endpunkte nutzen eine `…_tx()`-Hülle (z. B. `ff_order_close_rows_tx()`) oder `BEGIN`/`COMMIT` selbst. Tests dafür in der Gruppe „Abläufe: …“ mit `ff_st_flow_row()` (eigene Testtische 7781–7789, Druckziele ab 7791, ohne Fest → keine Push-Auswertung). Schema-Prüfungen (`…_ensure_…`) gehören vor `BEGIN`, sonst schreibt ein `ALTER TABLE` die Test-Transaktion fest. Der Runner startet deshalb vor `BEGIN` den Migrationslauf, falls der Schema-Merker nicht passt, und prüft auf MariaDB nach jedem Test `@@in_transaction`: Ein Test, der die Transaktion festschreibt, wird mit Hinweis auf liegengebliebene Testdaten als Fehler gemeldet.
 
