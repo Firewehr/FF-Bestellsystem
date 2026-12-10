@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/include/menu_lock_helpers.php';
 require_once dirname(__DIR__, 2) . '/include/menu_tile_helpers.php';
+require_once dirname(__DIR__, 2) . '/include/ff_color_contrast.php';
 require_once dirname(__DIR__, 2) . '/include/menu_list_helpers.php';
 require_once dirname(__DIR__, 2) . '/include/ff_position_stock_summary.php';
 require_once dirname(__DIR__, 2) . '/include/ff_pilot_linked_articles.php';
@@ -203,6 +204,8 @@ foreach ($posRows as $pRow) {
         $colour = '#e9ecef';
         $fontColour = '#6c757d';
     }
+    // Frei gewählte Farben im Festzelt lesbar halten (WCAG 4,5:1), Farbton bleibt erhalten
+    $fontColour = ff_color_readable($fontColour, $colour);
 
     $items[] = [
         'id' => $posId,

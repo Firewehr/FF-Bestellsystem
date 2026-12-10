@@ -1682,6 +1682,38 @@ function ff_selftests_run(mysqli $conn, string $mode = 'all'): array
         $results[] = ['group' => $group, 'name' => $name, 'ok' => $ok, 'detail' => $detail];
     };
 
+    $check('Bedienbarkeit', 'Kachel-Schrift wird lesbar gemacht (Kontrast ≥ 4,5:1, Farbton bleibt)', function () {
+        require_once __DIR__ . '/ff_color_contrast.php';
+        // [Schrift, Hintergrund, erwartet unverändert?]
+        $cases = [
+            ['#000000', '#FFBA5E', true],   // bereits gut lesbar
+            ['#0f172a', '#ffffff', true],
+            ['#FFFFFF', '#85BBFE', false],  // weiß auf Hellblau
+            ['#ffffff', '#ff7f00', false],  // Wenig-Bestand-Orange
+            ['#FF0000', '#FFFFFF', false],  // reines Rot auf Weiß (4,0:1)
+            ['#6c757d', '#e9ecef', false],  // gesperrter Artikel
+            ['#0f172a', '#1e293b', false],  // dunkel auf dunkel → weiß
+        ];
+        foreach ($cases as [$fg, $bg, $same]) {
+            $out = ff_color_readable($fg, $bg);
+            $ratio = ff_color_contrast($out, $bg);
+            if ($ratio < 4.5) {
+                return "$fg auf $bg ergibt $out mit nur " . round($ratio, 2) . ':1';
+            }
+            if ($same && strcasecmp($out, $fg) !== 0) {
+                return "$fg auf $bg war lesbar, wurde aber zu $out geändert";
+            }
+        }
+        $red = ff_color_rgb(ff_color_readable('#FF0000', '#FFFFFF'));
+        if ($red === null || $red[0] <= $red[1] || $red[1] !== $red[2]) {
+            return 'Rot sollte rot bleiben (nur dunkler), erhalten: ' . ff_color_readable('#FF0000', '#FFFFFF');
+        }
+        if (ff_color_readable('kein-hex', '#ffffff') !== 'kein-hex') {
+            return 'Ungültige Farbe sollte unverändert bleiben';
+        }
+        return true;
+    });
+
     $gCsrf = 'CSRF-Schutz';
     $check($gCsrf, 'CSRF-Token Generierung (Format & Länge)', function () {
         $token = ff_csrf_token();

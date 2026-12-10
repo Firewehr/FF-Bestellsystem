@@ -199,7 +199,10 @@ function ff_menu_subcat_color_style($hex): string
     if (strlen($h) === 3) {
         $h = $h[0] . $h[0] . $h[1] . $h[1] . $h[2] . $h[2];
     }
-    $lum = (0.299 * hexdec(substr($h, 0, 2)) + 0.587 * hexdec(substr($h, 2, 2)) + 0.114 * hexdec(substr($h, 4, 2))) / 255;
-    $text = $lum > 0.6 ? '#111827' : '#ffffff';
+    // Schrift nach WCAG-Kontrast wählen (vorher Helligkeitsschwelle: weiß auf Rot/Orange nur ~4:1)
+    require_once __DIR__ . '/ff_color_contrast.php';
+    // Mitteltöne (Rot, Orange): reines Schwarz statt Fast-Schwarz, damit 4,5:1 erreicht wird
+    $dark = ff_color_contrast('#111827', '#' . $h) >= 4.5 ? '#111827' : '#000000';
+    $text = ff_color_contrast($dark, '#' . $h) >= ff_color_contrast('#ffffff', '#' . $h) ? $dark : '#ffffff';
     return '--sub-color:#' . $h . ';--sub-text:' . $text . ';';
 }

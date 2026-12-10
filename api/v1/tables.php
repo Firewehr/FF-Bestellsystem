@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/../../include/ff_color_contrast.php';
 require_once dirname(__DIR__, 2) . '/include/settings.php';
 $user = api_require_auth();
 
@@ -122,6 +123,9 @@ while ($row = mysqli_fetch_assoc($result)) {
     } else {
         $fontColor = '#000000';
     }
+
+    // Frei gewählte Tischfarbe lesbar halten (Farbton bleibt, nur heller/dunkler)
+    $fontColor = ff_color_readable($fontColor, $bgColor);
 
     $tables[] = [
         'tischnummer' => (int)$row['tischnummer'],
