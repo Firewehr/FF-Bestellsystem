@@ -6,14 +6,14 @@
 # Keine automatischen Ordnerliste (Index)
 Options -Indexes
 
-# Datenbank-Dumps/-Skripte und Backup-Archive nie per HTTP ausliefern
+# Datenbank-Dumps/-Skripte, Backup-Archive und Logdateien nie per HTTP ausliefern
 <IfModule mod_authz_core.c>
-  <FilesMatch "(?i)\.(sql|bak|dump|sqlite|sqlite3|tar|tgz|gz|zip)$">
+  <FilesMatch "(?i)\.(sql|bak|dump|sqlite|sqlite3|tar|tgz|gz|zip|log)$">
     Require all denied
   </FilesMatch>
 </IfModule>
 <IfModule !mod_authz_core.c>
-  <FilesMatch "(?i)\.(sql|bak|dump|sqlite|sqlite3|tar|tgz|gz|zip)$">
+  <FilesMatch "(?i)\.(sql|bak|dump|sqlite|sqlite3|tar|tgz|gz|zip|log)$">
     Order deny,allow
     Deny from all
   </FilesMatch>
