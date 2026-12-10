@@ -1084,6 +1084,10 @@ createApp({
     });
 
     const isPortionCustomized = (p) => getPortionSummary(p, 0) !== 'Standard';
+    // Rahmen „geändert“ im Optionsdialog: Gruppe weicht vom Standard ab
+    const portionHasRecipeDiff = (p) => !!(p && activeOptionItem.value
+      && getRecipeDiff(activeOptionItem.value, p.selectedRecipeComponents || []).length > 0);
+    const portionHasChoice = (p, names) => !!(p && (p.selectedBeilagen || []).some(n => names.includes(n)));
 
     // Jede Portion hat eine eigene Farbe + Nummer: Reiter, Rahmen und Kopf des
     // Formulars nutzen dieselbe Farbe, damit klar ist, wozu Info/Rezeptur gehören.
@@ -1091,8 +1095,8 @@ createApp({
     const PORTION_COLORS = [
       { c: '#2563eb', bg: '#eff6ff' },
       { c: '#7c3aed', bg: '#f5f3ff' },
-      { c: '#0d9488', bg: '#f0fdfa' },
-      { c: '#db2777', bg: '#fdf2f8' },
+      { c: '#0f766e', bg: '#f0fdfa' },
+      { c: '#be185d', bg: '#fdf2f8' },
       { c: '#4d7c0f', bg: '#f7fee7' },
       { c: '#0369a1', bg: '#f0f9ff' },
     ];
@@ -2780,6 +2784,8 @@ createApp({
       setOptionsMode,
       visiblePortionIndexes,
       isPortionCustomized,
+      portionHasRecipeDiff,
+      portionHasChoice,
       portionColorVars,
       optionGroupsPreview,
       optionsEditItemId,

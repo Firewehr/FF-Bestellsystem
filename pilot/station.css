@@ -27,7 +27,7 @@
   --ff-border: #cbd5e1;
   --ff-border-light: #e2e8f0;
   --ff-text: #0f172a;
-  --ff-text-muted: #64748b;
+  --ff-text-muted: #526075;   /* 5,1:1 auf Grau (vorher #64748b, 4,3:1) */
 
   --ff-radius-sm: 6px;
   --ff-radius: 10px;
@@ -1864,3 +1864,184 @@ body.theme-dark .order-card.has-table-color .card-header {
 body.theme-dark .table-group-count {
   color: #fff;
 }
+
+/* ==========================================================================
+   Bedienbarkeit (tools/ui_usability_test.py): Touch-Terminals im Festzelt –
+   Tippflächen mindestens 44 px, Schrift mindestens 12 px, Kontrast 4,5:1.
+   ========================================================================== */
+.brand-badge,
+.station-tab-btn,
+.h-btn,
+.view-mode-btn,
+.zone-pill,
+.col-btn,
+.item-btn-open,
+.station-header input,
+.search-box input { min-height: 44px; }
+
+.h-btn.icon-only,
+.h-btn.btn-bell { min-width: 44px; }
+/* .col-btn bleibt 32 px breit: breiter würde das Suchfeld in der Werkzeugleiste zu schmal */
+
+.item-station-tag,
+.zone-tag,
+.col-headline { font-size: 0.8rem; }
+
+.view-mode-btn.active { color: var(--ff-primary-dark); }
+body.theme-dark .view-mode-btn.active { color: #fca5a5; }
+.station-tab-btn.active .tab-badge { background: rgba(0, 0, 0, 0.22); }
+
+/* Zonen-Farben mit weißer Schrift ≥ 4,5:1 */
+.zone-tag { background: #2563eb; }
+.zone-tag[data-zone="H"] { background: #b45309; }
+.zone-tag[data-zone="T"] { background: #047857; }
+
+
+/* ===========================================================================
+   Sichtbarkeit (2026-12-10): Sonderwünsche und Mehrfachmengen fallen auf.
+   Gleiches Muster wie in der Kellner-App: Abweichung vom Standard = farbiger Rahmen.
+   =========================================================================== */
+.item-qty {
+  color: var(--ff-text);
+  text-align: center;
+}
+.item-qty.is-multi {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--ff-primary);
+  color: #fff;
+}
+.item-btn-open.has-note {
+  border: 2px solid #7c3aed;
+  background: #faf5ff;
+  box-shadow: inset 5px 0 0 #7c3aed;
+  padding-left: 16px;
+}
+.item-btn-open.has-note .item-extra {
+  font-size: 0.92rem;
+  padding: 2px 8px;
+  margin-top: 4px;
+  background: #ede9fe;
+  color: #5b21b6;
+}
+body.theme-dark .item-btn-open.has-note {
+  border-color: #a78bfa;
+  background: #1e1336;
+  box-shadow: inset 5px 0 0 #a78bfa;
+}
+body.theme-dark .item-btn-open.has-note .item-extra {
+  background: #3b1d60;
+  color: #e9d5ff;
+}
+
+/* ===========================================================================
+   Lesbarkeit und Bedienbarkeit über alle Geräte (2026-12-10, Bildschirm-Prüfung)
+   =========================================================================== */
+.prep-table-tag,
+.substation-order-chip,
+.substation-pill-badge,
+.substation-card-badge {
+  font-size: 0.8rem;
+}
+.prep-table-tag,
+.substation-order-chip { color: var(--ff-text); }
+.substation-item-qty { color: #15803d; }
+body.theme-dark .substation-item-qty { color: #4ade80; }
+.btn-reopen,
+.substation-tab-btn {
+  min-height: 44px;
+}
+/* Spaltenwahl: volle Tippfläche; dafür darf das Suchfeld schmaler werden */
+.col-btn {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+}
+.search-box {
+  min-width: 140px;
+  flex: 1 1 160px;
+}
+
+/* Tablet hoch und Smartphone: Kopf- und Werkzeugleiste umbrechen statt abschneiden.
+   Vorher waren rechts Live-Status, Ton, Einstellungen und auf dem Handy die
+   Ansichten (Karten/Zubereitung/Historie) nicht mehr erreichbar. */
+@media (max-width: 1100px) {
+  .station-header,
+  .station-toolbar {
+    height: auto;
+    min-height: var(--ff-bar-h);
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    row-gap: 6px;
+  }
+  .header-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .station-tabs-scroll {
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .header-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+  .toolbar-left {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 6px;
+  }
+  .toolbar-right {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+}
+/* Spaltenwahl ist bis 768 px wirkungslos (Karten immer einspaltig) → ausblenden */
+@media (max-width: 768px) {
+  .col-selector { display: none; }
+}
+
+/* Smartphone: kompakt in festen Zeilen statt sechsfach umgebrochen.
+   Zeile 1 Stationen (wischbar), Zeile 2 Status/Knöpfe (wischbar),
+   Zeile 3 Ansichten (4 gleich breite Knöpfe, immer alle sichtbar),
+   Zeile 4 Filter (wischbar), Zeile 5 Suche + Mengen. */
+@media (max-width: 600px) {
+  .brand-badge span:not(.icon) { display: none; }
+  .station-header { flex-wrap: wrap; }
+  .header-left { flex: 1 1 100%; }
+  .header-right {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: 0;
+  }
+  .header-right > * { flex-shrink: 0; }
+  .toolbar-left { flex-wrap: wrap; }
+  .view-mode-group {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .view-mode-group .view-mode-btn {
+    padding: 4px 2px;
+    font-size: 0.8rem;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .zone-pill-group {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .zone-pill-group > * { flex-shrink: 0; }
+  .search-box { flex: 1 1 auto; max-width: none; min-width: 0; }
+  .toolbar-right { flex: 0 0 auto; flex-wrap: nowrap; }
+}
+
+.substation-item-qty { color: #166534; }

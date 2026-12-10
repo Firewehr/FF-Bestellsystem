@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" href="../pwa-icon-192.png">
   
-  <link rel="stylesheet" href="station.css?v=5">
+  <link rel="stylesheet" href="station.css?v=10">
   <script src="../assets/qrcode.min.js"></script>
 </head>
 <body>
@@ -370,7 +370,7 @@
               <div class="col-open">
                 <div class="col-headline">
                   <span>Offen ({{ order.items_open.length }})</span>
-                  <span style="font-size: 0.7rem; font-weight: normal;">Antippen zum Fertigstellen</span>
+                  <span style="font-size: 0.8rem; font-weight: normal;">Antippen zum Fertigstellen</span>
                 </div>
 
                 <div v-if="order.items_open.length === 0" class="no-items-hint">
@@ -385,13 +385,14 @@
                   <button 
                     type="button" 
                     class="item-btn-open"
+                    :class="{ 'has-note': !!item.zusatzinfo }"
                     :title="item.positionsname + ' – Klicken zum Fertigstellen'"
                     @click="markItemDone(item, order)">
-                    <span class="item-qty">{{ item.anzahl }}×</span>
+                    <span class="item-qty" :class="{ 'is-multi': Number(item.anzahl) > 1 }">{{ item.anzahl }}×</span>
                     <div class="item-details">
                       <div class="item-name">{{ item.positionsname }}</div>
                       <div v-if="item.zusatzinfo" class="item-extra">
-                        {{ item.zusatzinfo }}
+                        ✎ {{ item.zusatzinfo }}
                       </div>
                     </div>
                     <span 
@@ -407,7 +408,7 @@
               <div class="col-done">
                 <div class="col-headline">
                   <span>Fertig ({{ order.items_done.length }})</span>
-                  <span style="font-size: 0.7rem; font-weight: normal;">↩ Zurück</span>
+                  <span style="font-size: 0.8rem; font-weight: normal;">↩ Zurück</span>
                 </div>
 
                 <div v-if="order.items_done.length === 0" class="no-items-hint">

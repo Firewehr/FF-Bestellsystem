@@ -4,21 +4,21 @@
  * die App auch bei unterbrochenem Festzelt-WLAN sofort geöffnet werden kann.
  */
 
-const CACHE_NAME = 'ff-pilot-v62';
+const CACHE_NAME = 'ff-pilot-v66';
 const APP_SHELL = [
   './index.html',
   './app.js',
-  './app.js?v=20261115_8',
+  './app.js?v=20261210_6',
   './api.js',
   './admin.html',
-  './admin.js?v=20261117_1',
+  './admin.js?v=20261210_2',
   './style.css',
-  './style.css?v=20261115_9',
+  './style.css?v=20261210_6',
   './station.html',
   './station.js',
   './station.js?v=11',
   './station.css',
-  './station.css?v=5',
+  './station.css?v=10',
   './kueche.html',
   './schank.html',
   './manifest.webmanifest',

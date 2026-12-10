@@ -8,22 +8,22 @@
   --ff-primary: #dc2626;
   --ff-primary-dark: #b91c1c;
   --ff-primary-light: #fee2e2;
-  --ff-success: #16a34a;
-  --ff-success-dark: #15803d;
+  --ff-success: #15803d;      /* weiße Schrift 5,0:1 (vorher #16a34a, 3,3:1) */
+  --ff-success-dark: #166534;
   --ff-success-light: #dcfce7;
   --ff-warning: #f59e0b;
   --ff-warning-dark: #b45309;
   --ff-warning-light: #fef3c7;
-  --ff-danger: #ef4444;
+  --ff-danger: #dc2626;       /* als Schriftfarbe 4,8:1 (vorher #ef4444, 3,8:1) */
   --ff-danger-light: #fee2e2;
-  --ff-info: #0284c7;
+  --ff-info: #0369a1;         /* weiße Schrift 5,9:1 (vorher #0284c7, 4,1:1) */
   --ff-info-light: #e0f2fe;
   --ff-surface: #ffffff;
   --ff-bg: #f1f5f9;
   --ff-border: #cbd5e1;
   --ff-border-light: #e2e8f0;
   --ff-text: #0f172a;
-  --ff-text-muted: #64748b;
+  --ff-text-muted: #526075;   /* auf Hintergrund 5,8:1 (vorher #64748b, 4,3:1) */
   
   --ff-touch-min: 48px;
   --ff-radius-sm: 8px;
@@ -405,9 +405,9 @@ button:disabled {
 }
 
 .chip-btn.fixed {
-  opacity: 0.65;
+  /* Feste Rezeptur-Bestandteile: gestrichelt statt blass, damit lesbar (vorher opacity 0.65) */
   background: #f1f5f9;
-  color: #64748b;
+  color: var(--ff-text-muted);
   border-style: dashed;
   cursor: default;
 }
@@ -699,7 +699,7 @@ button:disabled {
 
 .pay-hint-text {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--ff-text-muted);
 }
 
 .btn-text-action {
@@ -1907,7 +1907,7 @@ button:disabled {
 }
 
 .note-group .quick-note-pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   font-size: 0.85rem;
 }
@@ -2475,7 +2475,7 @@ button:disabled {
   flex: 0 0 auto;
   width: auto;
   padding: 0 16px;
-  background: #0284c7;
+  background: var(--ff-info);
   font-size: 1rem;
 }
 
@@ -2613,8 +2613,219 @@ button:disabled {
   font-weight: 800;
 }
 
-/* Meldungen blockieren keine Tipps (vorher schluckte „Tisch ausgewählt“ 1,5 s lang Tipps auf die Reiter) */
+/* ==========================================================================
+   Bedienbarkeit (tools/ui_usability_test.py): Tippflächen mindestens 44 px,
+   Schrift mindestens 12 px, Meldungen blockieren keine Tipps.
+   ========================================================================== */
 .toast-msg { pointer-events: none; }
 
 /* Fängt nach dem Schließen eines Dialogs kurz den nachprellenden Tipp ab (app.js: raiseTapShield) */
 .tap-shield { position: fixed; inset: 0; z-index: 250; background: transparent; }
+
+.table-badge,
+.icon-btn,
+.status-pill,
+.main-tab-btn,
+.chip-btn,
+.sheet-close-btn,
+.bill-btn,
+.round-btn,
+.quick-qty-pill,
+.quick-note-pill,
+.btn-text-action,
+.pay-qty-input { min-height: 44px; }
+
+.icon-btn,
+.sheet-close-btn { min-width: 44px; }
+
+.card-mini-btn,
+.pay-qty-btn,
+.quick-qty-pill { min-width: 44px; min-height: 44px; }
+
+/* Karten höher, damit die 44-px-Knöpfe (− / 💬) unten bleiben: Ein Tipp auf die Kartenmitte
+   darf nicht auf „−“ rutschen (Touch-Korrektur des Browsers zieht Tipps zu nahen Knöpfen). */
+.menu-card { min-height: 132px; }
+
+.status-pill,
+.btn-text-action { display: inline-flex; align-items: center; }
+
+.nav-item-btn,
+.status-pill,
+.category-section-badge,
+.card-stock-low,
+.card-stock-sold,
+.btn-text-action.sm,
+.options-group-sub { font-size: 0.8rem; }
+
+.nav-item-btn .nav-badge { font-size: 0.8rem; min-width: 19px; height: 19px; }
+
+.pay-row-sub,
+.pay-row-notes,
+.pay-more-title,
+.summary-group-badge,
+.cart-sticky-count,
+.round-btn,
+.btn-text-action { font-size: 0.85rem; }
+
+.summary-group-badge { color: var(--ff-primary-dark); }
+
+
+/* ===========================================================================
+   Sichtbarkeit (2026-12-10): Abweichungen vom Standard bekommen einen farbigen
+   Rahmen – wie die Portionen-Kästen bei „Anzahl Portionen“ > 1.
+   Bernstein = Sonderwunsch (Notiz, Beilage, Zutat weg); in farbigen
+   Portionen-Kästen übernimmt die Gruppe die Farbe der Portion (--pc).
+   =========================================================================== */
+.options-group {
+  margin: 0 -10px 8px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.options-group.is-set {
+  border-color: var(--pc, var(--ff-warning));
+  background: var(--pc-bg, #fffbeb);
+}
+.options-group.is-set .options-group-title {
+  color: var(--pc, var(--ff-warning-dark));
+}
+.options-group.is-set .options-group-title::after {
+  content: " · geändert";
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.portion-panel.is-colored .options-group.is-set .options-group-title {
+  filter: brightness(0.8);
+}
+
+/* Rezeptur: enthaltene Zutat = neutral (Standard), abgewählte = rot umrandet */
+.chip-btn.recipe-chip {
+  background: var(--ff-surface);
+  color: var(--ff-text);
+  border-color: var(--ff-border);
+}
+.chip-btn.recipe-chip.removed {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 2px solid #dc2626;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* Hinweise zu Positionen: Bernstein statt Rot (Rot = Fehler/Storno) */
+.pay-row-notes {
+  color: var(--ff-warning-dark);
+}
+.pay-row-notes.cart-recipe-diff,
+.cart-portion-note.cart-recipe-diff {
+  color: #b91c1c;
+}
+
+/* Warenkorb und „Bestellung prüfen“: Position mit Sonderwunsch umrahmt */
+.cart-portion-line.has-note {
+  margin: 4px 6px;
+  border-radius: 8px;
+}
+.pay-row.cart-article-single.has-note,
+.cart-portion-line.has-note {
+  border: 2px solid var(--ff-warning);
+  background: #fffbeb;
+  box-shadow: inset 5px 0 0 var(--ff-warning);
+}
+.summary-item-row.has-note {
+  margin: 2px -8px;
+  padding: 8px 6px;
+  border: 2px solid var(--ff-warning);
+  border-radius: 10px;
+  background: #fffbeb;
+}
+
+/* Historie: Aktionsknöpfe umbrechen statt abgeschnitten */
+.round-card-footer {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.round-actions-btns {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+/* Wartezeit oben: lesbar, ab 15 min Bernstein, ab 25 min Rot */
+.wait-pill {
+  font-size: 0.8rem;
+}
+.wait-pill.is-long {
+  background: #fffbeb;
+  border: 2px solid var(--ff-warning);
+  color: var(--ff-warning-dark);
+}
+.wait-pill.is-critical {
+  background: #fef2f2;
+  border-color: var(--ff-danger);
+  color: #b91c1c;
+}
+
+/* ===========================================================================
+   Lesbarkeit über alle Geräte (2026-12-10, Bildschirm-Prüfung):
+   keine Schrift unter 12 px, Tippflächen ≥ 44 px, Kontrast ≥ 4,5:1,
+   auf Tablet/Desktop begrenzte Breite statt über den ganzen Bildschirm.
+   =========================================================================== */
+.table-tile-badge,
+.table-tile-unsent-badge,
+.table-tile-ready-badge,
+.badge-tag,
+.round-time,
+.round-item-unit,
+.cart-edit-hint,
+.portion-tab-summary,
+.portion-editor .portion-tab-summary,
+.category-section-badge {
+  font-size: 0.8rem;
+}
+.table-tile-unsent-badge { background: #c2410c; }
+.badge-tag.tile-flag {
+  font-size: 0.8rem;
+  padding: 1px 5px;
+}
+.options-mode-switch .p-view-btn,
+.p-view-btn,
+.cart-sticky-btn,
+.text-input {
+  min-height: 44px;
+}
+/* Mülleimer in der Historie: volle Tippfläche statt 31 px breit */
+.round-item-side .round-btn.danger {
+  min-width: 44px;
+}
+
+/* Tablet quer und Desktop: Inhalt mittig, max. 1100 px breit
+   (vorher bis 2400 px: Leiste unten und Getränke/Speisen-Knöpfe über den ganzen Bildschirm) */
+@media (min-width: 1100px) {
+  .app-header,
+  .bottom-nav,
+  .cart-sticky-bar,
+  .pay-sticky-bar,
+  #app > section,
+  #app > nav.category-nav {
+    width: 100%;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+    left: 0;
+    right: 0;
+  }
+  #app > section { align-self: center; }
+}
+
+/* Anzahl-Badge in farbigen Kategorie-Überschriften: Farben getauscht statt halbtransparent
+   (vorher 3,5:1 auf Rot) – gleicher Kontrast wie die Überschrift selbst */
+.category-section-badge {
+  background: var(--sub-text, #1e293b);
+  color: var(--sub-color, #fff);
+}
+/* Lange Artikelnamen: 3 statt 2 Zeilen, damit ähnliche Artikel unterscheidbar bleiben */
+.card-title { -webkit-line-clamp: 3; line-clamp: 3; }
