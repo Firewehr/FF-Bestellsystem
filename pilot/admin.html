@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" href="../pwa-icon-192.png">
   
-  <link rel="stylesheet" href="admin.css?v=20261116_2">
+  <link rel="stylesheet" href="admin.css?v=20261210_3">
 </head>
 <body>
   <div id="app" v-cloak>
@@ -127,7 +127,7 @@
       <button type="button" class="sub-nav-btn" :class="{ active: activeSubTab.speisekarte === 'subcategories' }" @click="switchSubTab('speisekarte', 'subcategories')">Unterkategorien</button>
       <button type="button" class="sub-nav-btn" :class="{ active: activeSubTab.speisekarte === 'locks' }" @click="switchSubTab('speisekarte', 'locks')">
         <span>Sperren &amp; Ausverkauft</span>
-        <span v-if="activeLocksCount > 0" class="badge badge-danger" style="margin-left: 6px; font-size: 0.7rem; padding: 2px 6px;">{{ activeLocksCount }}</span>
+        <span v-if="activeLocksCount > 0" class="badge badge-danger" style="margin-left: 6px; font-size: 0.85rem; padding: 2px 6px;">{{ activeLocksCount }}</span>
       </button>
     </nav>
 
@@ -286,10 +286,10 @@
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <div class="u-row-center">
               <h3><span>📦</span> Rohstoffe &amp; Bestandteile (Kapazitäten &amp; Neige)</h3>
-              <span v-if="lowStockBestandteileCount > 0" class="badge badge-warning" style="font-size: 0.78rem; padding: 3px 8px;">
+              <span v-if="lowStockBestandteileCount > 0" class="badge badge-warning" style="font-size: 0.85rem; padding: 3px 8px;">
                 ⚠️ {{ lowStockBestandteileCount }} knapp / kritisch
               </span>
-              <span v-else-if="allBestandteileStock?.length" class="badge badge-success" style="font-size: 0.78rem; padding: 3px 8px;">
+              <span v-else-if="allBestandteileStock?.length" class="badge badge-success" style="font-size: 0.85rem; padding: 3px 8px;">
                 ✓ Alle Bestände ausreichend
               </span>
             </div>
@@ -325,7 +325,7 @@
                         <div style="flex: 1; height: 8px; background: var(--ff-border-light); border-radius: 4px; overflow: hidden;">
                           <div :style="{ width: Math.min(100, Math.max(0, b.rest_percent)) + '%', background: (b.is_oversold || b.raw_rest < 0 || b.rest <= 0) ? 'var(--ff-danger)' : ((b.is_warning || b.rest_percent <= 25 || b.raw_rest <= 15) ? 'var(--ff-warning)' : 'var(--ff-success)'), height: '100%', transition: 'width 0.3s' }"></div>
                         </div>
-                        <span style="font-size: 0.82rem; font-weight: 700; width: 38px; text-align: right;" :style="{ color: (b.is_oversold || b.raw_rest < 0 || b.rest <= 0) ? 'var(--ff-danger)' : ((b.is_warning || b.rest_percent <= 25 || b.raw_rest <= 15) ? 'var(--ff-warning)' : 'var(--ff-text-muted)') }">
+                        <span style="font-size: 0.85rem; font-weight: 700; width: 38px; text-align: right;" :style="{ color: (b.is_oversold || b.raw_rest < 0 || b.rest <= 0) ? 'var(--ff-danger)' : ((b.is_warning || b.rest_percent <= 25 || b.raw_rest <= 15) ? 'var(--ff-warning-dark)' : 'var(--ff-text-muted)') }">
                           {{ b.rest_percent }}%
                         </span>
                       </div>
@@ -336,13 +336,13 @@
                       </span>
                     </td>
                     <td>
-                      <strong :style="{ color: (b.is_oversold || b.raw_rest < 0 || b.rest <= 0) ? 'var(--ff-danger)' : ((b.is_warning || b.rest_percent <= 25 || b.raw_rest <= 15) ? 'var(--ff-warning)' : 'inherit') }">
+                      <strong :style="{ color: (b.is_oversold || b.raw_rest < 0 || b.rest <= 0) ? 'var(--ff-danger)' : ((b.is_warning || b.rest_percent <= 25 || b.raw_rest <= 15) ? 'var(--ff-warning-dark)' : 'inherit') }">
                         {{ b.raw_rest < 0 ? b.raw_rest : b.rest }}
                       </strong>
                       <span class="u-muted"> / {{ b.max }} {{ b.einheit }}</span>
                     </td>
                     <td>{{ b.consumed }} {{ b.einheit }}</td>
-                    <td style="font-size: 0.8rem; color: var(--ff-text-muted); max-width: 260px;">
+                    <td style="font-size: 0.85rem; color: var(--ff-text-muted); max-width: 260px;">
                       <span v-if="b.used_in?.length">
                         {{ b.used_in.map(u => u.name).join(', ') }}
                       </span>
@@ -410,7 +410,7 @@
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <div>
               <h3><span>🩺</span> Live-Betriebsdiagnose</h3>
-              <p style="margin: 4px 0 0; font-size: 0.84rem; color: var(--ff-text-muted);">Aktualisiert: {{ formatDateTime(operationsUpdatedAt) }}</p>
+              <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--ff-text-muted);">Aktualisiert: {{ formatDateTime(operationsUpdatedAt) }}</p>
             </div>
             <button type="button" class="btn btn-outline btn-sm" @click="loadOperations" :disabled="operationsLoading">
               {{ operationsLoading ? 'Aktualisiere…' : 'Jetzt aktualisieren' }}
@@ -503,15 +503,15 @@
                   <div>
                     <span class="badge" :class="operationsBadgeClass(operations.queue.state)">{{ operationsStateLabel(operations.queue.state) }}</span>
                     <span style="margin-left: 8px;">Druckwarteschlange</span>
-                    <div v-if="operations.queue.reason" style="font-size: 0.84rem; color: var(--ff-text-muted); margin-top: 4px;">{{ operations.queue.reason }}</div>
+                    <div v-if="operations.queue.reason" style="font-size: 0.85rem; color: var(--ff-text-muted); margin-top: 4px;">{{ operations.queue.reason }}</div>
                   </div>
                   <div>
                     <span class="badge" :class="operationsBadgeClass(operations.realtime.state)">{{ operationsStateLabel(operations.realtime.state) }}</span>
                     <span style="margin-left: 8px;">Stationsereignisse</span>
-                    <div v-if="operations.realtime.last_event_age_sec !== null" style="font-size: 0.84rem; color: var(--ff-text-muted); margin-top: 4px;">Letztes Ereignis vor {{ formatAge(operations.realtime.last_event_age_sec) }}.</div>
-                    <div v-else-if="operations.realtime.reason" style="font-size: 0.84rem; color: var(--ff-text-muted); margin-top: 4px;">{{ operations.realtime.reason }}</div>
+                    <div v-if="operations.realtime.last_event_age_sec !== null" style="font-size: 0.85rem; color: var(--ff-text-muted); margin-top: 4px;">Letztes Ereignis vor {{ formatAge(operations.realtime.last_event_age_sec) }}.</div>
+                    <div v-else-if="operations.realtime.reason" style="font-size: 0.85rem; color: var(--ff-text-muted); margin-top: 4px;">{{ operations.realtime.reason }}</div>
                   </div>
-                  <div v-if="operations.schema_cache.reason" style="font-size: 0.84rem; color: var(--ff-text-muted);">{{ operations.schema_cache.reason }}</div>
+                  <div v-if="operations.schema_cache.reason" style="font-size: 0.85rem; color: var(--ff-text-muted);">{{ operations.schema_cache.reason }}</div>
                 </div>
               </div>
             </div>
@@ -549,7 +549,7 @@
                   Fest: <strong>{{ preflightData.fest_name }}</strong> (ID: {{ preflightData.fest_id }})
                 </span>
               </div>
-              <div style="font-size: 0.82rem; color: var(--ff-text-muted);">
+              <div style="font-size: 0.85rem; color: var(--ff-text-muted);">
                 Zuletzt geprüft: {{ preflightData.checked_at }}
               </div>
             </div>
@@ -628,7 +628,7 @@
                             <button v-if="target.type === 'network'" type="button" class="btn btn-outline btn-sm" :disabled="testingTargetId === target.id" @click="testPrintTarget({ print_target: target.id, name: target.name })">
                               {{ testingTargetId === target.id ? 'Sende…' : '🔌 Testbon' }}
                             </button>
-                            <span v-else style="color: var(--ff-text-muted); font-size: 0.82rem; align-self: center;">Heartbeat aktiv</span>
+                            <span v-else style="color: var(--ff-text-muted); font-size: 0.85rem; align-self: center;">Heartbeat aktiv</span>
                           </div>
                         </td>
                       </tr>
@@ -764,7 +764,7 @@
                         <strong style="font-size: 1.05rem; color: var(--ff-text);">{{ t.tischname }}</strong>
                       </div>
                     </td>
-                    <td><span style="color: var(--ff-text-muted); font-size: 0.82rem;">#{{ t.tischnummer }}</span></td>
+                    <td><span style="color: var(--ff-text-muted); font-size: 0.85rem;">#{{ t.tischnummer }}</span></td>
                     <td class="u-text-center">
                       <input type="checkbox" :checked="t.is_sammelrechnung === 1" @change="toggleTableFlag(t.tischnummer, 'sr', t.is_sammelrechnung)">
                     </td>
@@ -775,7 +775,7 @@
                       <span v-if="t.open_orders > 0" class="badge badge-warning">
                         {{ t.open_orders }} Posten ({{ formatEur(t.open_sum) }})
                       </span>
-                      <span v-else style="color: var(--ff-text-muted); font-size: 0.8rem;">–</span>
+                      <span v-else style="color: var(--ff-text-muted); font-size: 0.85rem;">–</span>
                     </td>
                     <td>
                       <div class="u-row-6">
@@ -808,7 +808,7 @@
           <div class="admin-card">
             <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <h3>Visueller Raumplan ({{ tables.length }} Tische)</h3>
-              <div style="display: flex; gap: 12px; font-size: 0.8rem; align-items: center; flex-wrap: wrap;">
+              <div style="display: flex; gap: 12px; font-size: 0.85rem; align-items: center; flex-wrap: wrap;">
                 <span class="u-inline-center">
                   <span style="width: 12px; height: 12px; border-radius: 3px; background: #bbf7d0; display: inline-block;"></span> Frei
                 </span>
@@ -869,7 +869,7 @@
                         @click.stop="toggleTableFlag(cell.table.tischnummer, 'eg', cell.table.is_ehrengast)"
                         title="Ehrengast (EG) per Klick umschalten"
                       >EG</button>
-                      <span v-if="cell.table.open_orders > 0" class="badge badge-warning" style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px;" title="Offene Posten">
+                      <span v-if="cell.table.open_orders > 0" class="badge badge-warning" style="font-size: 0.85rem; padding: 1px 4px; border-radius: 4px;" title="Offene Posten">
                         {{ cell.table.open_orders }}
                       </span>
                     </div>
@@ -1607,7 +1607,7 @@
                           {{ (t.ok || t.passed) ? 'OK' : 'FEHLER' }}
                         </span>
                       </td>
-                      <td style="font-size: 0.82rem; color: var(--ff-text-muted);">{{ t.detail || t.message || 'Erfolgreich' }}</td>
+                      <td style="font-size: 0.85rem; color: var(--ff-text-muted);">{{ t.detail || t.message || 'Erfolgreich' }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1705,7 +1705,7 @@
                       <div class="pos-cell-title">
                         <span class="pos-type-icon" :class="p.type === 2 ? 'badge-getraenk' : 'badge-speise'" :title="p.type === 2 ? 'Getränk' : 'Speise'">{{ p.type === 2 ? '🍺' : '🍔' }}</span>
                         <span class="pos-name">{{ p.Positionsname }}</span>
-                        <span v-if="p.subkat_name" class="badge pos-subkat" :style="'background:' + (p.subkat_tile_bg || 'var(--ff-surface-2)')">{{ p.subkat_name }}</span>
+                        <span v-if="p.subkat_name" class="badge pos-subkat" :style="p.subkat_tile_bg ? { background: p.subkat_tile_bg, color: readableTextOn(p.subkat_tile_bg) } : { background: 'var(--ff-surface-2)' }">{{ p.subkat_name }}</span>
                       </div>
                       <div class="pos-cell-meta">
                         <span>ID {{ p.rowid }}</span>
@@ -1840,7 +1840,7 @@
                     <td>
                       <div class="u-row-center">
                         <span :style="'width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--ff-border); background:' + (s.tile_bg || '#ffffff')"></span>
-                        <span style="font-size: 0.8rem; color: var(--ff-text-muted);">{{ s.tile_bg || '#ffffff' }}</span>
+                        <span style="font-size: 0.85rem; color: var(--ff-text-muted);">{{ s.tile_bg || '#ffffff' }}</span>
                       </div>
                     </td>
                     <td>{{ s.sort_order }}</td>
@@ -1884,7 +1884,7 @@
 
           <div class="alert alert-info" style="margin-bottom: 16px; font-size: 0.85rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
             <span>Bestandteile bilden die Rohstoffbasis für die automatische Küchenprognose, Lagerführung und Rezepturen.</span>
-            <div style="display: flex; gap: 12px; font-size: 0.8rem;">
+            <div style="display: flex; gap: 12px; font-size: 0.85rem;">
               <span><span class="badge badge-warning">Knapp</span> ab 80 % der Kapazität</span>
               <span><span class="badge badge-danger">Überschritten</span> mehr bestellt als Kapazität</span>
             </div>
@@ -1945,8 +1945,8 @@
                     </td>
                     <td>{{ b.sort_order }}</td>
                     <td>
-                      <span v-if="b.allergene" style="font-size: 0.82rem; color: var(--ff-text-muted);">{{ b.allergene }}</span>
-                      <span v-else style="color: var(--ff-text-muted); font-size: 0.8rem;">–</span>
+                      <span v-if="b.allergene" style="font-size: 0.85rem; color: var(--ff-text-muted);">{{ b.allergene }}</span>
+                      <span v-else style="color: var(--ff-text-muted); font-size: 0.85rem;">–</span>
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
                       <button type="button" class="btn-icon" title="Bearbeiten" @click="openEditBestandteilModal(b)">✏️</button>
@@ -2012,7 +2012,7 @@
                     <td>
                       <div class="u-row-wrap">
                         <button type="button" class="btn btn-outline btn-sm" @click="openPasskeyModal(u)" title="Passkeys verwalten">
-                          🔑 Passkeys <span v-if="u.passkeys_count > 0" class="badge badge-info" style="font-size: 0.7rem; padding: 1px 4px;">{{ u.passkeys_count }}</span>
+                          🔑 Passkeys <span v-if="u.passkeys_count > 0" class="badge badge-info" style="font-size: 0.85rem; padding: 1px 4px;">{{ u.passkeys_count }}</span>
                         </button>
                         <button type="button" class="btn btn-outline btn-sm" @click="openEditUserModal(u)">Bearbeiten</button>
                         <button type="button" class="btn btn-outline btn-sm" @click="openResetPwModal(u)">Kennwort</button>
@@ -2233,7 +2233,7 @@
                   <tr v-for="w in kellnerReport.waiters" :key="w.kellner_login">
                     <td>
                       <strong>{{ w.label }}</strong>
-                      <span v-if="w.label !== w.kellner_login" style="font-size: 0.8rem; color: var(--ff-text-muted); display: block;">{{ w.kellner_login }}</span>
+                      <span v-if="w.label !== w.kellner_login" style="font-size: 0.85rem; color: var(--ff-text-muted); display: block;">{{ w.kellner_login }}</span>
                     </td>
                     <td class="u-text-right">{{ w.pos_count }}</td>
                     <td class="u-text-right"><strong>{{ formatEur(w.umsatz_soll) }}</strong></td>
@@ -2519,7 +2519,7 @@
                     <td style="text-align: right; font-weight: 700;">{{ a.cnt }}x</td>
                     <td style="text-align: right; font-weight: 700; color: var(--ff-primary);">{{ formatEur(a.summe) }}</td>
                     <td>
-                      <div style="font-size: 0.8rem; font-weight: 600;">{{ a.anteil_prozent }}%</div>
+                      <div style="font-size: 0.85rem; font-weight: 600;">{{ a.anteil_prozent }}%</div>
                       <div class="rank-bar-wrap">
                         <div class="rank-bar" :style="{ width: Math.min(100, a.anteil_prozent * 3) + '%' }"></div>
                       </div>
@@ -2610,7 +2610,7 @@
               <input type="checkbox" :checked="tableModal.data.is_ehrengast === 1" @change="tableModal.data.is_ehrengast = $event.target.checked ? 1 : 0; if ($event.target.checked) tableModal.data.is_sammelrechnung = 0;">
               <span><strong>Ehrengast (EG):</strong> Freiverzehr (zahlt nie)</span>
             </label>
-            <div style="font-size: 0.75rem; color: var(--ff-text-muted); margin-top: 4px;">
+            <div style="font-size: 0.85rem; color: var(--ff-text-muted); margin-top: 4px;">
               Hinweis: Sammelrechnung und Ehrengast schließen sich gegenseitig aus.
             </div>
           </div>
@@ -2842,7 +2842,7 @@
               <option value="client">Client (Python / USB / Seriell)</option>
               <option value="network">Netzwerk (RAW ESC/POS Port 9100)</option>
             </select>
-            <small style="color: var(--ff-text-muted); font-size: 0.78rem;">
+            <small style="color: var(--ff-text-muted); font-size: 0.85rem;">
               Netzwerk druckt direkt via TCP-Socket über Port 9100 ohne Client-PC.
             </small>
           </div>
@@ -2896,15 +2896,15 @@
             Scannen für Gäste-Bestellungen an diesem Tisch.
           </div>
           <div style="width: 100%; text-align: left;">
-            <label style="font-size: 0.8rem; font-weight: 700; color: var(--ff-text-muted);">TISCH-TOKEN</label>
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--ff-text-muted);">TISCH-TOKEN</label>
             <div class="u-row">
               <input type="text" :value="tableQrModal.table?.token || '–'" readonly class="form-control" style="font-family: monospace; font-size: 0.85rem;">
               <button type="button" class="btn btn-secondary" @click="copyTableToken(tableQrModal.table?.token)">Kopieren</button>
             </div>
           </div>
           <div style="width: 100%; text-align: left;">
-            <label style="font-size: 0.8rem; font-weight: 700; color: var(--ff-text-muted);">DIREKTLINK</label>
-            <input type="text" :value="tableQrModal.qrUrl" readonly class="form-control" style="font-size: 0.8rem;">
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--ff-text-muted);">DIREKTLINK</label>
+            <input type="text" :value="tableQrModal.qrUrl" readonly class="form-control" style="font-size: 0.85rem;">
           </div>
         </div>
         <div class="modal-footer">
@@ -2938,8 +2938,8 @@
               <tbody>
                 <tr v-for="pk in passkeyModal.passkeys" :key="pk.id">
                   <td><strong>{{ pk.name || 'Passkey #' + pk.id }}</strong></td>
-                  <td style="font-size: 0.82rem;">{{ pk.created_at || '–' }}</td>
-                  <td style="font-size: 0.82rem;">{{ pk.last_used_at || '–' }}</td>
+                  <td style="font-size: 0.85rem;">{{ pk.created_at || '–' }}</td>
+                  <td style="font-size: 0.85rem;">{{ pk.last_used_at || '–' }}</td>
                   <td class="u-text-right">
                     <button type="button" class="btn btn-sm btn-danger" @click="deletePasskey(pk.id)" title="Passkey löschen">✕</button>
                   </td>
@@ -3453,14 +3453,14 @@
 
           <!-- Häufige Freitexte mit 1-Klick Vorschlag -->
           <div class="u-mb-16" v-if="beilagenModal.freetexts && beilagenModal.freetexts.length > 0">
-            <div style="font-size: 0.8rem; font-weight: 600; color: var(--ff-text-muted); margin-bottom: 6px;">
+            <div style="font-size: 0.85rem; font-weight: 600; color: var(--ff-text-muted); margin-bottom: 6px;">
               Häufige Freitexte aus bisherigen Bestellungen (Klick zum Übernehmen):
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
               <button v-for="ft in beilagenModal.freetexts" :key="ft.text" 
                       type="button" 
                       class="btn btn-outline btn-sm" 
-                      style="padding: 3px 8px; font-size: 0.78rem;"
+                      style="padding: 3px 8px; font-size: 0.85rem;"
                       @click="addBeilage(ft.text)">
                 ＋ {{ ft.text }} ({{ ft.count }}x)
               </button>
@@ -3610,7 +3610,7 @@
             <div class="form-group">
               <label class="u-row-between">
                 <span>Kapazität (-1 = unbegrenzt)</span>
-                <button type="button" class="btn btn-outline btn-sm" style="padding: 1px 6px; font-size: 0.75rem;" @click="openKapazitaetModal(bestandteilModal.form, bestandteilModal.form)" title="Kapazität mit Rechner ermitteln">
+                <button type="button" class="btn btn-outline btn-sm" style="padding: 1px 6px; font-size: 0.85rem;" @click="openKapazitaetModal(bestandteilModal.form, bestandteilModal.form)" title="Kapazität mit Rechner ermitteln">
                   📐 Rechner
                 </button>
               </label>
@@ -3722,6 +3722,6 @@
   <!-- QR-Code Library -->
   <script src="assets/qrcode.min.js"></script>
   <!-- Vue 3 App Initialisierung -->
-  <script type="module" src="admin.js?v=20261117_1"></script>
+  <script type="module" src="admin.js?v=20261210_2"></script>
 </body>
 </html>

@@ -111,7 +111,7 @@ body {
 
 .badge-pill {
   padding: 3px 8px;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 700;
   border-radius: 9999px;
   background: var(--ff-primary-light);
@@ -179,7 +179,7 @@ body {
   border-radius: 9999px;
   background: var(--ff-surface-2);
   color: var(--ff-text-muted);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -276,7 +276,7 @@ body {
 }
 
 .kpi-label {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--ff-text-muted);
   text-transform: uppercase;
@@ -291,7 +291,7 @@ body {
 }
 
 .kpi-sub {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--ff-text-muted);
 }
 
@@ -360,7 +360,7 @@ body {
 
 .btn-sm {
   padding: 4px 10px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 /* Forms & Inputs */
@@ -376,7 +376,7 @@ body {
 
 .form-group label {
   display: block;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--ff-text-muted);
   margin-bottom: 6px;
@@ -448,7 +448,7 @@ textarea.form-control {
   background: var(--ff-surface-2);
   font-weight: 700;
   color: var(--ff-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   box-shadow: 0 1px 0 var(--ff-border);
@@ -478,7 +478,7 @@ tr.row-is-dragging {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 700;
   border-radius: 9999px;
   text-transform: uppercase;
@@ -663,7 +663,7 @@ tr.row-is-dragging {
   align-items: center;
   justify-content: center;
   padding: 6px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   background: var(--ff-surface);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
   user-select: none;
@@ -711,7 +711,7 @@ tr.row-is-dragging {
   color: #0f172a;
 }
 .tischplan-cell .t-num {
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: #64748b;
   margin-top: 1px;
@@ -730,7 +730,7 @@ tr.row-is-dragging {
   flex-wrap: wrap;
 }
 .tischplan-cell .t-flag-btn {
-  font-size: 0.65rem;
+  font-size: 0.85rem;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 3px;
@@ -932,7 +932,7 @@ button, input, select, textarea {
   padding-left: 10px;
   margin-left: 2px;
   border-left: 1px solid var(--ff-border);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ff-text-muted);
@@ -1148,7 +1148,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
 }
 
 .sub-nav-group-label {
-  font-size: 0.68rem;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1207,7 +1207,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
   gap: 6px;
   margin-top: 2px;
   padding-left: 30px;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--ff-text-muted);
 }
 
@@ -1254,7 +1254,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
   background: var(--ff-surface);
   color: var(--ff-text);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -1304,7 +1304,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
 
 .pos-extra-count {
   padding: 1px 5px;
-  font-size: 0.68rem;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 1280px) {
@@ -1674,9 +1674,9 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
 .u-text-danger  { color: var(--ff-danger) !important; }
 .u-muted        { color: var(--ff-text-muted) !important; }
 .u-muted-sm     { color: var(--ff-text-muted) !important; font-size: 0.85rem !important; }
-.u-hint         { font-size: 0.78rem !important; color: var(--ff-text-muted) !important; }
-.u-hint-xs      { font-size: 0.75rem !important; color: var(--ff-text-muted) !important; }
-.u-help         { color: var(--ff-text-muted) !important; font-size: 0.8rem !important; margin-top: 4px !important; display: block !important; }
+.u-hint         { font-size: 0.85rem !important; color: var(--ff-text-muted) !important; }
+.u-hint-xs      { font-size: 0.85rem !important; color: var(--ff-text-muted) !important; }
+.u-help         { color: var(--ff-text-muted) !important; font-size: 0.85rem !important; margin-top: 4px !important; display: block !important; }
 .u-fs-sm        { font-size: 0.88rem !important; }
 .u-fs-lg        { font-size: 1.2rem !important; }
 .u-title-sm     { margin: 0 !important; font-size: 1rem !important; font-weight: 700 !important; }
@@ -1765,7 +1765,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
     border-bottom: 1px solid var(--ff-border-light);
   }
   .print-problems-table td { display: block; padding: 0; border: 0; min-width: 0; }
-  .print-problems-table .pp-id      { grid-area: id; color: var(--ff-text-muted); font-size: 0.8rem; }
+  .print-problems-table .pp-id      { grid-area: id; color: var(--ff-text-muted); font-size: 0.85rem; }
   .print-problems-table .pp-id::before { content: '#'; }
   .print-problems-table .pp-art     { grid-area: art; }
   .print-problems-table .pp-target  { grid-area: target; font-size: 0.85rem; }
@@ -1825,7 +1825,7 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
 
 .diag-copy {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   width: 100%;
 }
 
@@ -1834,3 +1834,90 @@ body.theme-dark .form-control:focus, body.theme-dark .form-select:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================================================================
+   Lesbarkeit und Bedienbarkeit über alle Geräte (2026-12-10, Bildschirm-Prüfung)
+   Kontrast ≥ 4,5:1, Schrift ≥ 12 px. Am Desktop (Maus) bleibt die Ansicht kompakt,
+   auf Touch-Geräten (Tablet, Handy) werden Bedienelemente mind. 44 px groß.
+   =========================================================================== */
+:root {
+  --ff-text-muted: #526075;
+  --ff-info: #0369a1;
+  --ff-danger: #dc2626;
+}
+.badge,
+.sub-nav-group-label,
+.tischplan-cell .t-num,
+.tischplan-cell .t-flag-btn {
+  font-size: 0.85rem;
+}
+.tischplan-cell .t-num { color: #475569; }
+body.theme-dark .tischplan-cell .t-num { color: #cbd5e1; }
+
+/* Maus: Mindestgröße 24 px (WCAG 2.5.8) */
+.btn-icon {
+  min-width: 28px;
+  min-height: 28px;
+}
+input[type=checkbox],
+input[type=radio] {
+  width: 18px;
+  height: 18px;
+}
+label:has(> input[type=checkbox]),
+label:has(> input[type=radio]) {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .btn-icon,
+  .nav-tab-btn,
+  .sub-nav-btn,
+  .pos-extra-btn,
+  .pos-chip,
+  .brand-badge,
+  .form-control,
+  .form-select,
+  .inline-edit-input,
+  .tischplan-cell .t-flag-btn,
+  select,
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]) {
+    min-height: 44px;
+  }
+  .btn-icon,
+  .tischplan-cell .t-flag-btn {
+    min-width: 44px;
+  }
+  input[type=checkbox],
+  input[type=radio] {
+    width: 24px;
+    height: 24px;
+  }
+  label:has(> input[type=checkbox]),
+  label:has(> input[type=radio]) {
+    min-height: 44px;
+  }
+}
+
+/* Grün/Orange-Knöpfe: Schrift lesbar (vorher weiß auf Hellgrün 3,3:1, weiß auf Orange 2,2:1) */
+.btn-success { background: var(--ff-success-dark); }
+.btn-success:hover { background: #166534; }
+.btn-warning { color: #111827; }
+.btn-warning:hover { color: #ffffff; }
+
+@media (pointer: coarse) {
+  .btn-icon,
+  .pos-extra-btn,
+  .btn-outline,
+  .t-flag-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  summary { min-height: 44px; display: flex; align-items: center; }
+}
+/* SR/EG-Schalter im Tischplan: mind. 24 px hoch (Maus) */
+.tischplan-cell .t-flag-btn { min-height: 24px; min-width: 28px; }
