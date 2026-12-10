@@ -191,6 +191,22 @@ createApp({
       }, duration);
     };
 
+    // Fachliche Ablehnung (Artikel gesperrt, Tisch unbekannt …): Wiederholen hilft nicht.
+    // Netzwerkfehler, Zeitüberschreitung, Serverfehler (5xx) und Sitzungs-/Token-Probleme
+    // (401/403) bleiben dagegen in der Offline-Warteschlange und werden später erneut gesendet.
+    const isOrderRejected = (err) => !!err && [400, 404, 409, 422].includes(Number(err.status));
+
+    // Unsichtbarer Tipp-Schutz nach dem Schließen eines Dialogs: Ein zweiter Tipp (Doppeltipp,
+    // Daumen prellt nach) landet sonst auf der Speisekarte darunter und legt einen Artikel in
+    // den Warenkorb des nächsten Tisches.
+    const tapShield = ref(false);
+    let tapShieldTimer = null;
+    const raiseTapShield = (ms = 450) => {
+      tapShield.value = true;
+      clearTimeout(tapShieldTimer);
+      tapShieldTimer = setTimeout(() => { tapShield.value = false; }, ms);
+    };
+
     const vibrate = (pattern = 30) => {
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         try { navigator.vibrate(pattern); } catch (e) {}
@@ -635,8 +651,16 @@ createApp({
         await scheduleDraftSync(true);
       }
 
+      const switching = !selectedTable.value || selectedTable.value.tischnummer !== table.tischnummer;
       selectedTable.value = table;
       localStorage.setItem('ff_selected_table', String(table.tischnummer));
+      if (switching && cart.value.length > 0) {
+        // Positionen des vorigen Tisches sind gesichert; nicht unter dem neuen Tisch anzeigen
+        isRestoringDraft.value = true;
+        cart.value = [];
+        await nextTick();
+        isRestoringDraft.value = false;
+      }
       showTableModal.value = false;
       showToast(`Tisch ${table.tischname} ausgewählt`, '🪑', 1500);
       vibrate(35);
@@ -716,11 +740,24 @@ createApp({
       return sections;
     });
 
+    // Neue Kategorie/Unterkategorie beginnt oben: sonst steht man nach dem Wechsel
+    // Speisen → Getränke mitten in der Liste und muss erst zurückscrollen.
+    const scrollMenuToTop = () => {
+      nextTick(() => {
+        // Die App scrollt im <body> (nicht im Fenster); beides zurücksetzen
+        if (document.body.scrollTop > 0) document.body.scrollTop = 0;
+        if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    };
+
     const selectType = (typeId) => {
+      if (activeType.value !== typeId) scrollMenuToTop();
       activeType.value = typeId;
       activeSubcategory.value = null;
       vibrate(25);
     };
+
+    watch(activeSubcategory, () => scrollMenuToTop());
 
     // -------------------------------------------------------------------------
     // Wischgeste (Swipe) zwischen Speisen und Getränken
@@ -1486,8 +1523,12 @@ createApp({
       });
     };
 
+    let draftLoadingTable = null;  // Tisch, dessen Entwurf gerade geladen wird
+
     const performDraftSync = async () => {
       if (isRestoringDraft.value || !selectedTable.value || !csrfToken.value) return;
+      // Nicht sichern, solange der Entwurf lädt: das Zusammenführen danach sichert alles gemeinsam
+      if (draftLoadingTable === selectedTable.value.tischnummer) return;
       const tableId = selectedTable.value.tischnummer;
       const payloadItems = cart.value.map(c => ({
         position_id: c.position_id,
@@ -1536,6 +1577,8 @@ createApp({
 
     const loadTableDraft = async (tableId) => {
       if (!tableId || !csrfToken.value) return;
+      draftLoadingTable = tableId;
+      let merged = false;
       try {
         const res = await fetch(`../api/v1/order_draft.php?table=${tableId}`, {
           headers: {
@@ -1543,9 +1586,13 @@ createApp({
           },
         });
         const data = await res.json();
+        // Inzwischen anderer Tisch gewählt: alte Antwort verwerfen
+        if (!selectedTable.value || selectedTable.value.tischnummer !== tableId) return;
         if (data.ok && Array.isArray(data.items)) {
+          // Während der Entwurf lud, angetippte Artikel (langsames WLAN) nicht verlieren
+          const addedWhileLoading = cart.value.slice();
           isRestoringDraft.value = true;
-          cart.value = data.items.map(it => ({
+          const serverItems = data.items.map(it => ({
             position_id: it.position_id,
             name: it.name,
             short_name: it.short_name,
@@ -1559,12 +1606,26 @@ createApp({
             recipe_diffs: it.recipe_diffs || [],
             custom_note: it.custom_note || '',
           }));
+          cart.value = serverItems;
           await nextTick();
           isRestoringDraft.value = false;
-          draftSaveStatus.value = cart.value.length > 0 ? 'saved' : 'idle';
+          if (addedWhileLoading.length > 0) {
+            draftLoadingTable = null;
+            merged = true;
+            cart.value = serverItems.concat(addedWhileLoading);  // löst die Entwurfs-Sicherung aus
+          } else {
+            draftSaveStatus.value = cart.value.length > 0 ? 'saved' : 'idle';
+          }
         }
       } catch (err) {
         console.warn('Could not load draft for table', tableId, err);
+      } finally {
+        if (draftLoadingTable === tableId) draftLoadingTable = null;
+        // Laden fehlgeschlagen, aber inzwischen Artikel angetippt: diese jetzt sichern
+        if (!merged && selectedTable.value && selectedTable.value.tischnummer === tableId && cart.value.length > 0
+            && draftSaveStatus.value !== 'saved') {
+          scheduleDraftSync();
+        }
       }
     };
 
@@ -1743,11 +1804,18 @@ createApp({
         await nextTick();
         isRestoringDraft.value = false;
         draftSaveStatus.value = 'idle';
+        raiseTapShield();
         showSubmitModal.value = false;
         showCartModal.value = false;
         loadTables();
         loadMyOrders();
       } catch (err) {
+        if (isOrderRejected(err)) {
+          // Server hat die Bestellung geprüft und abgelehnt: Grund zeigen, Warenkorb zum Korrigieren behalten
+          vibrate([100, 100, 100]);
+          showToast(`Nicht gesendet: ${err.message}`, '✕', 7000);
+          return;
+        }
         console.warn('Netzwerkfehler beim Abschicken, sichere lokal:', err);
         if (!payload.idempotency_key) payload.idempotency_key = newClientKey();
         pendingOrders.value.push({
@@ -2109,6 +2177,7 @@ createApp({
           if (request) clearPaymentRequestKey(request.requestId);
           vibrate([80, 80, 160]);
           showToast(data.message || 'Zahlung erfolgreich verbucht!', '✓', 3500);
+          raiseTapShield();
           showPayModal.value = false;
           // Abrechnung neu laden
           await loadTableOrders(tn);
@@ -2580,6 +2649,13 @@ createApp({
             savePendingOrders();
             showToast(`Offline-Bestellung für ${order.tableName} erfolgreich übermittelt!`, '✓');
           } catch (e) {
+            if (isOrderRejected(e)) {
+              // Wird nie angenommen: entfernen, damit nachfolgende Bestellungen nicht ewig warten
+              pendingOrders.value.shift();
+              savePendingOrders();
+              showToast(`Offline-Bestellung für ${order.tableName} abgelehnt: ${e.message}`, '✕', 9000);
+              continue;
+            }
             console.warn('Wartende Bestellung konnte noch nicht synchronisiert werden:', e);
             break;
           }
@@ -2648,6 +2724,7 @@ createApp({
     });
 
     return {
+      tapShield,
       isOnline,
       isLoading,
       isSubmitting,

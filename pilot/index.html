@@ -1143,7 +1143,7 @@
               style="background: #0f172a;"
               :disabled="isSubmitting"
               @click="submitOrder('later')">
-              📝 Bestellung aufgeben (Später zahlen)
+              {{ isSubmitting ? '⏳ Wird gesendet …' : '📝 Bestellung aufgeben (Später zahlen)' }}
             </button>
 
             <button 
@@ -1321,7 +1321,7 @@
             style="background:var(--ff-success);"
             :disabled="isWishTooLow || isGivenTooLow || isSubmitting"
             @click="onPayModalConfirm">
-            {{ payButtonText }}
+            {{ isSubmitting ? '⏳ Wird verbucht …' : payButtonText }}
           </button>
         </div>
       </div>
@@ -1494,7 +1494,10 @@
     </div>
 
     <!-- Toast Benachrichtigung -->
-    <div v-if="toast" class="toast-msg">
+    <!-- Tipp-Schutz: fängt nach dem Schließen eines Dialogs kurz den nachprellenden zweiten Tipp ab -->
+    <div v-if="tapShield" class="tap-shield" aria-hidden="true"></div>
+
+    <div v-if="toast" class="toast-msg" role="status" aria-live="polite">
       <span>{{ toast.icon }}</span>
       <span>{{ toast.text }}</span>
     </div>

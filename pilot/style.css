@@ -2612,3 +2612,9 @@ button:disabled {
 .round-storno-go {
   font-weight: 800;
 }
+
+/* Meldungen blockieren keine Tipps (vorher schluckte „Tisch ausgewählt“ 1,5 s lang Tipps auf die Reiter) */
+.toast-msg { pointer-events: none; }
+
+/* Fängt nach dem Schließen eines Dialogs kurz den nachprellenden Tipp ab (app.js: raiseTapShield) */
+.tap-shield { position: fixed; inset: 0; z-index: 250; background: transparent; }
