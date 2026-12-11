@@ -748,7 +748,7 @@ createApp({
     // Speisen → Getränke mitten in der Liste und muss erst zurückscrollen.
     const scrollMenuToTop = () => {
       nextTick(() => {
-        // Die App scrollt im <body> (nicht im Fenster); beides zurücksetzen
+        // Die Seite scrollt im Fenster; <body> zur Sicherheit mit zurücksetzen
         if (document.body.scrollTop > 0) document.body.scrollTop = 0;
         if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
       });
@@ -2643,6 +2643,22 @@ createApp({
     // -------------------------------------------------------------------------
     // Terminal Mode & Logout
     // -------------------------------------------------------------------------
+    // Ohne Browser-Leisten: Vollbild für diese Sitzung (installierte App braucht es nicht)
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.matchMedia('(display-mode: fullscreen)').matches
+      || window.navigator.standalone === true;
+    const canFullscreen = !isStandalone && !!document.documentElement.requestFullscreen;
+    const isFullscreen = ref(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', () => { isFullscreen.value = !!document.fullscreenElement; });
+    const toggleFullscreen = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      } catch (_) {
+        showToast('Vollbild wird von diesem Browser nicht unterstützt', '⚠');
+      }
+    };
+
     const toggleTerminalMode = () => {
       terminalMode.value = !terminalMode.value;
       localStorage.setItem('ff_terminal_mode', terminalMode.value ? '1' : '0');
@@ -2965,6 +2981,9 @@ createApp({
       reprintReceipt,
       jumpToMyOrder,
       toggleTerminalMode,
+      canFullscreen,
+      isFullscreen,
+      toggleFullscreen,
       logout,
       refreshData,
       handleStatusAction,

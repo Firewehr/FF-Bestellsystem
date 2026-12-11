@@ -46,9 +46,12 @@
   padding: 0;
 }
 
+/* Die Seite selbst scrollt (nicht der <body>): Nur dann blendet Chrome unter Android Adress- und
+   Navigationsleiste beim Scrollen zuverlässig aus. Darum kein height:100% und overflow-x: clip
+   (macht – anders als hidden – keinen eigenen Scrollbereich). */
 html, body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   background-color: var(--ff-bg);
   color: var(--ff-text);
   font-family: var(--ff-font);
@@ -56,7 +59,7 @@ html, body {
   line-height: 1.4;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1146,6 +1149,7 @@ button:disabled {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  overscroll-behavior: contain;
   background: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(4px);
   z-index: 200;
@@ -1202,6 +1206,7 @@ button:disabled {
 .sheet-body {
   padding: 14px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain; /* Scrollen im Dialog schiebt nicht die Seite dahinter (und die Browser-Leisten) mit */
   -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
