@@ -423,6 +423,59 @@ def tour_station(run, browser, base, user, pw, vp, posts, errors):
     ctx.close()
 
 
+def tour_kassa(run, browser, base, user, pw, vp, posts, errors):
+    """Kassa (pilot/kassa.html): Artikel, Bon mit Positionen und gezählten Scheinen, Optionen, Historie, Einstellungen."""
+    key, touch = vp[0], vp[5]
+    ctx = new_ctx(browser, base, user, pw, vp, posts)
+    ctx.add_init_script("try { localStorage.setItem('ff_kassa_print_mode', 'none'); localStorage.removeItem('ff_kassa_cart_v1'); } catch (e) {}")
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append(f"Kassa [{key}]: {str(e)[:160]}"))
+    pg.on("dialog", lambda d: d.dismiss())
+    pg.goto(base + "/pilot/kassa.html", wait_until="networkidle"); pg.wait_for_timeout(1500)
+    A = lambda s: run.audit(pg, key, "Kassa", s, touch)
+    tiles = pg.locator(".kassa-tile-main:not([disabled])")
+    for i in (0, 0, 1):
+        if tiles.count() > i:
+            tiles.nth(i).click(); pg.wait_for_timeout(120)
+    A("Artikel")
+    if pg.locator(".kassa-mobile-bar").is_visible():
+        pg.locator(".kassa-mobile-bar").click(); pg.wait_for_timeout(400)
+    for lbl in ("20 €", "10 €"):
+        pg.locator(".kassa-pay .cash-note", has_text=lbl).first.click(); pg.wait_for_timeout(100)
+    A("Bon & Bezahlen")
+    if pg.locator(".kassa-side-close").is_visible():
+        pg.locator(".kassa-side-close").click(); pg.wait_for_timeout(300)
+    pg.locator(".kassa-tile-opt").first.click(); pg.wait_for_timeout(500)
+    A("Optionen")
+    pg.locator(".modal-overlay .sheet-close-btn").last.click(); pg.wait_for_timeout(300)
+    pg.locator(".kassa-hbtn").nth(1).click(); pg.wait_for_timeout(1500)
+    A("Historie")
+    pg.locator(".modal-overlay .sheet-close-btn").last.click(); pg.wait_for_timeout(300)
+    pg.locator(".kassa-hbtn").nth(2).click(); pg.wait_for_timeout(500)
+    A("Abholbon-Einstellungen")
+    ctx.close()
+
+
+def tour_finanzen(run, browser, base, user, pw, vp, posts, errors):
+    """Finanzen (pilot/finanzen.html): alle Reiter, beim Abrechnen die erste offene Person (Vorschau liest nur)."""
+    key, touch = vp[0], vp[5]
+    ctx = new_ctx(browser, base, user, pw, vp, posts)
+    ctx.route("**/finance_kellner_api.php*", lambda route: route.continue_()
+              if route.request.method == "POST" and "preview" in (route.request.post_data or "") else route.fallback())
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append(f"Finanzen [{key}]: {str(e)[:160]}"))
+    pg.on("dialog", lambda d: d.dismiss())
+    pg.goto(base + "/pilot/finanzen.html", wait_until="networkidle"); pg.wait_for_timeout(1200)
+    tabs = pg.locator(".fin-tab")
+    for i in range(tabs.count()):
+        name = re.sub(r"[^A-Za-zÄÖÜäöüß\- ]+", "", tabs.nth(i).inner_text()).strip()
+        tabs.nth(i).click(); pg.wait_for_timeout(1500)
+        if pg.locator(".fin-person").count():
+            pg.locator(".fin-person").first.click(); pg.wait_for_timeout(1500)
+        run.audit(pg, key, "Finanzen", name or f"Reiter {i}", touch)
+    ctx.close()
+
+
 def tour_admin(run, browser, base, user, pw, vp, posts, errors):
     key, touch = vp[0], vp[5]
     ctx = new_ctx(browser, base, user, pw, vp, posts)
@@ -462,7 +515,7 @@ def run_audit(args):
     os.makedirs(out, exist_ok=True)
     run = Run(args.label, out)
     posts, errors = [], []
-    apps = {"kellner": tour_waiter, "station": tour_station, "admin": tour_admin}
+    apps = {"kellner": tour_waiter, "station": tour_station, "kassa": tour_kassa, "finanzen": tour_finanzen, "admin": tour_admin}
     chosen = [a for a in args.apps.split(",") if a in apps]
     with sync_playwright() as p:
         br = p.chromium.launch()
@@ -669,7 +722,7 @@ def main():
     ap.add_argument("--base", default=os.environ.get("FF_UI_BASE", "https://pos.ballner.ipv64.de"))
     ap.add_argument("--label", default="lauf")
     ap.add_argument("--out", default="~/ff-responsive-runs")
-    ap.add_argument("--apps", default="kellner,station,admin")
+    ap.add_argument("--apps", default="kellner,station,kassa,finanzen,admin")
     ap.add_argument("--viewports", default="", help="z. B. iphone_se,desktop (Standard: alle)")
     ap.add_argument("--compare", nargs=2, metavar=("VORHER", "NACHHER"))
     ap.add_argument("--report", help="HTML-Bericht schreiben")

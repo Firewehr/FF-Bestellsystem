@@ -62,12 +62,15 @@ Coding-Agenten müssen den bestehenden Funktionsumfang kennen, um redundante Imp
    * Vue 3 Single-Page-App (ESM Browser-Build ohne Node-Build-Step).
    * PWA mit Service Worker (`sw.js`) und lokalem Offline-Draft-Speicher (automatischer Sync bei Wiederverbindung).
    * Anbindung an die RESTful API `api/v1/`.
+   * Weitere Pilot-Seiten: **Kassa** (`pilot/kassa.html`, Direktverkauf, Tablet quer) und **Finanzen** (`pilot/finanzen.html`). Die alten Seiten (`direktverkauf.php`, `finance_page.php`) bleiben als „(klassisch)“ im Hauptmenü.
+   * Abrechnen-Bereich („Kunde zahlt“, „Gast gibt Bargeld“ mit Scheinen/Münzen, Rückgeld) ist eine gemeinsame Komponente für Kellner-App und Kassa: `pilot/cash_calc.js` (`useCashCalc`, `<cash-calc-panel>`). Änderungen dort wirken in beiden.
 3. **Direktverkauf / Kassa (DV):**
    * Schneller Thekenverkauf ohne Tischauswahl.
    * „Nur Kassa“-Artikel (`kassa_only`), die in der normalen Kellneransicht ausgeblendet sind (z. B. Bar, Eis, Mehlspeisen).
    * Automatische Abholbon-Erstellung mit fortlaufenden Abholnummern (`direktverkauf_abholbon.php`).
    * Dedizierte Zuweisung von Abholbon-Druckern pro Kassenbenutzer (`dv_abholbon_print_target`).
    * Schnelle Mengeneingabe, Minus-Korrektur und Zeilen-Storno vor Kassenabschluss.
+   * **Kassa-Pilot** (`pilot/kassa.html` → `api/v1/direct_sale.php`): Warenkorb nur im Browser (bleibt beim Neuladen erhalten), beim Bezahlen **ein** Aufruf. `include/ff_direct_sale.php` vergibt in einer Transaktion die Bon-Nummer (gleicher Zähler `settings.bon_next_JJJJ-MM-TT` wie der alte Direktverkauf, per `FOR UPDATE`), prüft Kapazitäten unter Sperre und legt alle Zeilen bezahlt an – mit denselben Feldwerten wie der alte Ablauf nach „Bezahlen“ (Tisch 999999, `bestellt=0`, Küche fertig außer Zahlungsmodus „sofort“, Nur-Kassa gleich ausgeliefert). Wiederholte Anfragen (gleicher `idempotency_key`, Tabelle `pilot_order_requests`) buchen nicht doppelt. Abholbon danach über `ff_direct_sale_enqueue_abholbon()`; Storno über `api/v1/order_actions.php`.
 4. **Stationsansichten (Küche, Schank, Grill, Bar):**
    * Touch-optimierte Ansichten (`ff_kueche_station_view.php`, `substation.php`) mit konfigurierbarem Raster.
    * Echtzeit-Aktualisierung über Server-Sent Events (SSE, `station_events.php`). Jede offene Station hält dabei einen PHP-Prozess und eine DB-Verbindung. Schalter `station_live_events` (Pilot-Admin → Allgemeine Einstellungen → „Stationen: Live-Verbindung“, Standard an): aus → `station_events.php` antwortet sofort mit `station-disabled`, beide Stationsansichten fragen nur noch alle 3–4 s nach (für Shared Hosting mit wenigen PHP-Prozessen).
@@ -161,7 +164,7 @@ Das Administrationsmenü gliedert sich in fünf logische Hauptgruppen mit spezia
   * Vorbereitungsassistent vor Festbeginn (`admin_preflight_api.php`, `include/ff_preflight.php`): Automatische Prüfung der 6 kritischen Faktoren (Testdaten bereinigt, Drucker online/Testbon, Rechnungsnummernkreis, Offline-Backup, keine liegengebliebenen Bons – alte ungedruckte Bons per Klick als gedruckt markieren, Datenbank-Schema aktuell – Migrationslauf per Klick).
   * Simulierter Stresstest-Runner (`tools/stress_test.py`): CLI-Tool zur Simulation von bis zu 500 Bestellungen in 60 Sekunden mit 20 Kellnern und Latenz-/Throughput-Analyse.
 * **Automatisierte Tests (`stammdaten-tests`):**
-  * Integrierter Test-Runner im Admin-Bereich (`admin_selftest_api.php`): Führt alle Selbsttests aus (aktuell 141) und visualisiert Fehler.
+  * Integrierter Test-Runner im Admin-Bereich (`admin_selftest_api.php`): Führt alle Selbsttests aus (aktuell 145) und visualisiert Fehler.
 * **Abrechnung & Sicherheit (`stammdaten-abrechnung`):**
   * **Schreibaus-Funktion:** Fachliches Schließen verwaister Bestellungen (Gäste gegangen, Tischreste) ohne Datensätze zu löschen (saubere steuerliche Abgrenzung).
   * **Fest-Start vorbereiten:** Bereinigung aller Test-Verkäufe, Bestellungen, Kassenstände, Queues und Zähler vor Festbeginn (nur Super-Admin, Bestätigungswort `FEST-START`).
@@ -287,19 +290,19 @@ Nach jeder Codeänderung **müssen** die internen Selbsttests ausgeführt werden
 php -r "require_once 'include/db.php'; require_once 'include/ff_selftests.php'; \$res = ff_selftests_run(\$conn, 'unit'); if (!empty(\$res['failed'])) { echo 'FAILED: ' . \$res['failed']; exit(1); } echo 'OK: ' . \$res['passed'] . ' tests passed';"
 ```
 
-* **Alle Selbsttests (aktuell 141 Tests) müssen fehlerfrei durchlaufen (`exit code 0`).**
+* **Alle Selbsttests (aktuell 145 Tests) müssen fehlerfrei durchlaufen (`exit code 0`).**
 * Bei Änderungen an Kellner-App, Station oder Pilot-Admin zusätzlich den Browser-Smoke-Test ausführen (speichert nichts, alle POSTs werden abgefangen; Zugangsdaten nur per Umgebungsvariable):
   ```bash
   FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_smoke_test.py [--shots /pfad/zu/screenshots]
   ```
-* Bei Änderungen an Bedienabläufen der Kellner-App oder Station den Usability-Test ausführen. Er bedient die Oberfläche wie im Fest und **speichert wirklich** (Testtische 7771–7774), bricht ab, wenn ein Druck-Client online ist, und setzt danach alle neuen Zeilen, Zähler und AUTO_INCREMENT zurück (`tools/ui_usability_fixture.php`, Prüfsummen vorher/nachher). Läuft nur auf dem Server mit Datenbankzugang. Ergebnisse in `~/ff-usability-runs`; zwei Läufe ergeben einen Vorher/Nachher-Bericht:
+* Bei Änderungen an Bedienabläufen der Kellner-App, Kassa oder Station den Usability-Test ausführen. Die Kassa-Szenarien kassieren echt (Tisch 999999, ohne Abholbon-Druck) und werden ebenfalls zurückgesetzt. Er bedient die Oberfläche wie im Fest und **speichert wirklich** (Testtische 7771–7774), bricht ab, wenn ein Druck-Client online ist, und setzt danach alle neuen Zeilen, Zähler und AUTO_INCREMENT zurück (`tools/ui_usability_fixture.php`, Prüfsummen vorher/nachher). Läuft nur auf dem Server mit Datenbankzugang. Ergebnisse in `~/ff-usability-runs`; zwei Läufe ergeben einen Vorher/Nachher-Bericht:
   ```bash
   FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_usability_test.py --label nachher
   python3 tools/ui_usability_test.py --compare ~/ff-usability-runs/vorher-….json ~/ff-usability-runs/nachher-….json --report bericht.html
   ```
-* Bei Layout-/CSS-Änderungen an Kellner-App, Station oder Pilot-Admin die Bildschirm-Prüfung über alle Geräteklassen ausführen (iPhone SE, iPhone 15, Pixel 7a, iPad hoch/quer, Desktop; speichert nichts, alle POSTs abgefangen). Sie meldet Schrift < 12 px, Kontrast < 4,5:1, abgeschnittene Texte, verdeckte oder unbeschriftete Bedienelemente, Tippflächen < 44 px (Touch) bzw. < 24 px (Maus) und zählt Tipps/Scrollweg für die Kernaufgaben. Touch-Größen im Admin nur unter `@media (pointer: coarse)`, damit der Desktop kompakt bleibt:
+* Bei Layout-/CSS-Änderungen an Kellner-App, Station, Kassa, Finanzen oder Pilot-Admin die Bildschirm-Prüfung über alle Geräteklassen ausführen (iPhone SE, iPhone 15, Pixel 7a, iPad hoch/quer, Desktop; speichert nichts, alle POSTs abgefangen). Sie meldet Schrift < 12 px, Kontrast < 4,5:1, abgeschnittene Texte, verdeckte oder unbeschriftete Bedienelemente, Tippflächen < 44 px (Touch) bzw. < 24 px (Maus) und zählt Tipps/Scrollweg für die Kernaufgaben. Touch-Größen im Admin nur unter `@media (pointer: coarse)`, damit der Desktop kompakt bleibt:
   ```bash
-  FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_responsive_audit.py --label nachher [--apps kellner,station,admin] [--viewports iphone_se,desktop]
+  FF_UI_USER=... FF_UI_PASS=... python3 tools/ui_responsive_audit.py --label nachher [--apps kellner,station,kassa,finanzen,admin] [--viewports iphone_se,desktop]
   python3 tools/ui_responsive_audit.py --compare ~/ff-responsive-runs/vorher-….json ~/ff-responsive-runs/nachher-….json --report bericht.html
   ```
 * Bei Anpassung oder Erweiterung von Geschäftslogik (z. B. Storno, Rechnungsbeträge, Kapazitäten, Zahlungsmodi) sind entsprechende Testfälle in `include/ff_selftests.php` zu ergänzen.

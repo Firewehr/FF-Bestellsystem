@@ -41,7 +41,7 @@ FIXTURE = os.path.join(ROOT, "tools", "ui_usability_fixture.php")
 
 # Testartikel (Name, Kategorie-Reiter). Bewusst Artikel ohne Beilagen-Auswahl und ohne Mengenlimit.
 FOOD, FRIES, BEER, RADLER, COLA, WATER = (
-    ("Bratwurst mit Brot", "Speise"), ("Pommes Frites", "Speise"), ("Bier 0.5L Krügerl", "Getränk"),
+    ("Bratwurst mit Semmel", "Speise"), ("Pommes Frites", "Speise"), ("Bier 0.5L Krügerl", "Getränk"),
     ("Radler 0.5L", "Getränk"), ("Cola 0.33L", "Getränk"), ("Mineralwasser 1L", "Getränk"))
 T1, T2, T3, T4 = "UX-Test 1", "UX-Test 2", "UX-Test 3", "UX-Test 4"
 TABLE_NO = {T1: "7771", T2: "7772", T3: "7773", T4: "7774"}
@@ -286,9 +286,11 @@ def audit(run, page, screen, shots):
 # ---------------------------------------------------------------------------
 # Browser
 # ---------------------------------------------------------------------------
-def new_context(browser, base, user, pw, mobile=True, errors=None):
+def new_context(browser, base, user, pw, mobile=True, errors=None, tablet=False):
     opts = dict(locale="de-AT", service_workers="block")
-    if mobile:
+    if tablet:  # Kassa: Tablet quer mit Touch
+        opts.update(viewport={"width": 1280, "height": 800}, has_touch=True)
+    elif mobile:
         opts.update(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     else:
         opts.update(viewport={"width": 1280, "height": 800})
@@ -629,6 +631,136 @@ def run_waiter_and_station(run, browser, base, user, pw, state, shots):
     sctx.close()
 
 
+def dv_rows(state):
+    return fixture("dv_rows", state)["rows"]
+
+
+def run_kassa(run, browser, base, user, pw, state, shots):
+    """Kassa (pilot/kassa.html) auf dem Tablet quer: kassiert wirklich (Tisch 999999), ohne Abholbon-Druck."""
+    errors = []
+    ctx = new_context(browser, base, user, pw, tablet=True)
+    # Nie drucken: Abholbon-Modus „kein Abholbon“, leerer Bon beim Start
+    ctx.add_init_script("try { localStorage.setItem('ff_kassa_print_mode', 'none'); localStorage.removeItem('ff_kassa_cart_v1'); } catch (e) {}")
+    page = ctx.new_page()
+    page.on("dialog", lambda d: d.accept())
+    watch_errors(page, errors)
+    t = time.perf_counter()
+    page.goto(base + "/pilot/kassa.html", wait_until="domcontentloaded")
+    page.locator(".kassa-tile-main").first.wait_for(timeout=20000)
+    run["load"]["Kassa (Tablet)"] = round((time.perf_counter() - t) * 1000)
+
+    def tile(item):
+        return page.locator(".kassa-tile", has=page.locator(".kassa-tile-name", has_text=re.compile("^" + re.escape(item[0]) + "$"))).first
+
+    def ensure_type(sc, item):
+        btn = page.locator(".kassa-type-btn", has_text="Getränke" if item[1] == "Getränk" else "Speisen").first
+        if "active" not in (btn.get_attribute("class") or ""):
+            sc.tap(btn)
+
+    def money(text):
+        m = re.search(r"(\d+(?:\.\d{3})*,\d{2})", text or "")
+        return float(m.group(1).replace(".", "").replace(",", ".")) if m else None
+
+    # 1) Bon mit 2 Bier + 1 Speise, Gast gibt 20 € + 10 €
+    sc = Scenario(run, "kassa_cash", "Kassa: 2 Bier + Bratwurst bar kassieren, Gast gibt 20 € + 10 €", page)
+    before = len(dv_rows(state))
+    ensure_type(sc, BEER)
+    sc.tap(tile(BEER).locator(".kassa-tile-main"))
+    sc.tap(tile(BEER).locator(".kassa-tile-main"))
+    cnt = tile(BEER).locator(".kassa-count")
+    cnt_text = cnt.inner_text().strip() if cnt.count() else "kein Zähler"
+    sc.check("Anzahl am Artikel sichtbar", cnt_text == "2×", cnt_text)
+    ensure_type(sc, FOOD)
+    sc.tap(tile(FOOD).locator(".kassa-tile-main"))
+    total = money(page.locator(".kassa-pay .kassa-total-val").inner_text())
+    pay = page.locator(".kassa-pay")
+    sc.tap(pay.locator(".cash-note", has_text="20 €").first)
+    sc.tap(pay.locator(".cash-note", has_text="10 €").first)
+    change = money(pay.locator(".calc-change-val").inner_text())
+    expect = round(30 - (total or 0), 2)
+    sc.check("Rückgeld stimmt", change is not None and abs(change - expect) < 0.005, f"{change} statt {expect} (Summe {total})")
+    audit(run, page, "Kassa: Bon & Bezahlen", shots)
+    sc.tap(page.locator(".kassa-pay-btn"))
+    try:
+        page.locator(".kassa-result").wait_for(timeout=15000)
+        bon = page.locator(".kassa-result-bon strong").inner_text().strip().lstrip("#")
+        sc.check("Bon-Nummer angezeigt", bool(re.match(r"^\d{2}-\d{3}$", bon)), bon)
+    except Exception:
+        bon = ""
+        sc.check("Bon-Nummer angezeigt", False, "kein Ergebnis-Fenster")
+    audit(run, page, "Kassa: Bon bezahlt", shots)
+    rows = [r for r in dv_rows(state)[before:] if r["is_deleted"] in ("0", None)]
+    sc.check("3 Zeilen bezahlt mit dieser Bon-Nummer", len(rows) == 3 and all(r["bon_id"] == bon and r["timestampBezahlung"] not in ("", None, "0000-00-00 00:00:00") for r in rows),
+             f"{len(rows)} Zeilen, Bons {sorted({r['bon_id'] for r in rows})}")
+    booked = round(sum(float(r["betrag"]) for r in rows), 2)
+    sc.check("Gebuchte Summe = angezeigte Summe", total is not None and abs(booked - total) < 0.005, f"{booked} / {total}")
+    sc.tap(page.locator(".kassa-result .btn-primary-block"))
+    sc.check("Bon danach leer", page.locator(".kassa-line").count() == 0)
+    sc.finish()
+
+    # 2) Historie
+    sc = Scenario(run, "kassa_history", "Kassa: Bon in der Historie finden", page)
+    sc.tap(page.locator(".kassa-hbtn", has_text="Historie"))
+    try:
+        page.locator(".kassa-hist-bon").first.wait_for(timeout=8000)
+        found = page.locator(".kassa-hist-bon", has_text="#" + bon).count() > 0 if bon else False
+    except Exception:
+        found = False
+    sc.check("Bon steht in der Historie", found, bon)
+    audit(run, page, "Kassa: Historie", shots)
+    sc.tap(page.locator(".kassa-history .sheet-close-btn"))
+    sc.finish()
+
+    # 3) Antwort geht verloren (WLAN weg nach dem Absenden): zweiter Tipp darf nicht doppelt buchen
+    sc = Scenario(run, "kassa_lost_reply", "Kassa: Antwort geht verloren – nochmal tippen bucht nicht doppelt", page)
+    before = len(dv_rows(state))
+    ensure_type(sc, WATER)
+    sc.tap(tile(WATER).locator(".kassa-tile-main"))
+    drop = {"n": 0}
+
+    def lose_reply(route):
+        if route.request.method == "POST" and drop["n"] == 0:
+            drop["n"] += 1
+            route.fetch()          # Server bucht …
+            return route.abort()   # … aber die Antwort kommt nie an
+        return route.continue_()
+    page.route("**/api/v1/direct_sale.php*", lose_reply)
+    mark = page.evaluate("window.__ux.toasts.length")
+    sc.tap(page.locator(".kassa-pay-btn"))
+    page.wait_for_timeout(1500)
+    kept = page.locator(".kassa-line").count() > 0
+    sc.check("Bon bleibt nach Fehler offen", kept, " | ".join(page.evaluate("(n) => window.__ux.toasts.slice(n)", mark)))
+    sc.tap(page.locator(".kassa-pay-btn"))
+    try:
+        page.locator(".kassa-result").wait_for(timeout=15000)
+        ok = True
+    except Exception:
+        ok = False
+    sc.check("Zweiter Tipp schließt den Bon ab", ok)
+    page.unroute("**/api/v1/direct_sale.php*")
+    rows = [r for r in dv_rows(state)[before:] if r["is_deleted"] in ("0", None)]
+    sc.check("Genau 1 Zeile gebucht (kein Duplikat)", len(rows) == 1, f"{len(rows)} Zeilen")
+    if page.locator(".kassa-result").count():
+        sc.tap(page.locator(".kassa-result .btn-primary-block"))
+    sc.finish()
+
+    run["js_errors"] += [f"Kassa: {e}" for e in errors]
+    ctx.close()
+
+    # Handy hochkant: Bon als Seitenpanel (nur Bildschirm-Prüfung)
+    mctx = new_context(browser, base, user, pw, mobile=True)
+    mctx.add_init_script("try { localStorage.setItem('ff_kassa_print_mode', 'none'); localStorage.removeItem('ff_kassa_cart_v1'); } catch (e) {}")
+    mp = mctx.new_page()
+    mp.goto(base + "/pilot/kassa.html", wait_until="domcontentloaded")
+    mp.locator(".kassa-tile-main").first.wait_for(timeout=20000)
+    mp.locator(".kassa-tile-main:not([disabled])").first.tap()
+    audit(run, mp, "Kassa: Handy Artikel", shots)
+    mp.locator(".kassa-mobile-bar").tap()
+    mp.wait_for_timeout(400)
+    audit(run, mp, "Kassa: Handy Bon", shots)
+    mctx.close()
+
+
 def run_rejected(run, browser, base, user, pw, state, shots):
     """Server lehnt ab (z. B. ausverkauft): Das darf nicht wie ein Funkloch behandelt werden."""
     ctx = new_context(browser, base, user, pw, mobile=True)
@@ -757,7 +889,7 @@ def run_tests(args):
     try:
         with sync_playwright() as p:
             br = p.chromium.launch()
-            for fn in (run_waiter_and_station, run_rejected, run_slow_network):
+            for fn in (run_waiter_and_station, run_rejected, run_slow_network, run_kassa):
                 try:
                     fn(run, br, args.base, user, pw, state, shots)
                 except Exception as e:  # ein Szenario-Abbruch darf die anderen nicht verhindern

@@ -163,6 +163,16 @@ if ($cmd === 'rows') {
     ux_out(['ok' => true, 'rows' => array_map('ff_db_row_text', $rows)]);
 }
 
+if ($cmd === 'dv_rows') {
+    // Direktverkauf-Zeilen (Kassa-Pilot), die dieser Testlauf angelegt hat
+    $state = ux_state_read($stateFile);
+    $rows = ux_all($conn, 'SELECT b.rowid, b.position, p.Positionsname AS name, b.bon_id, b.kellner, b.kellnerZahlung,
+            b.bestellt, b.kueche, b.ausgeliefert, b.`delete` AS is_deleted, b.timestampBezahlung, b.betrag
+        FROM bestellungen b LEFT JOIN positionen p ON p.rowid = b.position
+        WHERE b.tischnummer = 999999 AND b.rowid > ? ORDER BY b.rowid', 'i', [(int) ($state['max']['bestellungen'] ?? PHP_INT_MAX)]);
+    ux_out(['ok' => true, 'rows' => array_map('ff_db_row_text', $rows)]);
+}
+
 if ($cmd === 'cleanup') {
     $state = ux_state_read($stateFile);
     $ai = ux_ai_tables($conn);
