@@ -1855,7 +1855,7 @@ body.theme-dark .order-card.has-table-color .card-header {
   padding: 2px 8px;
   border: 2px solid var(--tc);
   border-radius: 10px;
-  color: var(--tc);
+  color: var(--ff-text); /* Tischfarbe nur im Rahmen: helle Tischfarben als Schrift auf Weiß < 4,5:1 */
   font-size: 0.8rem;
   font-weight: 800;
   background: var(--ff-surface);
