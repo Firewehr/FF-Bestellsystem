@@ -2902,3 +2902,178 @@ button:disabled {
   font-size: 0.85rem;
   color: var(--ff-text);
 }
+
+/* Abrechnen: Scheine & Münzen zum Zählen (Farben angelehnt an die Euro-Scheine) */
+.cash-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.cash-note {
+  --note: #6b7280;
+  --note-bg: #f3f4f6;
+  position: relative;
+  min-height: 56px;
+  border: 2px solid var(--note);
+  border-left-width: 10px;
+  border-radius: 6px;
+  background: var(--note-bg);
+  color: #111827;
+  font-size: 1.15rem;
+  font-weight: 900;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+.cash-note:active { transform: scale(0.96); }
+.cash-note.counted { box-shadow: 0 0 0 3px var(--note) inset; }
+.cash-note-5   { --note: #6b7280; --note-bg: #f3f4f6; }
+.cash-note-10  { --note: #dc2626; --note-bg: #fef2f2; }
+.cash-note-20  { --note: #2563eb; --note-bg: #eff6ff; }
+.cash-note-50  { --note: #ea580c; --note-bg: #fff7ed; }
+.cash-note-100 { --note: #16a34a; --note-bg: #f0fdf4; }
+.cash-note-200 { --note: #ca8a04; --note-bg: #fefce8; }
+
+.cash-coins {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+}
+.cash-coin {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 54px;
+  aspect-ratio: 1;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 2px solid #a16207;
+  background: #fef9c3;
+  color: #422006;
+  font-size: 0.85rem;
+  font-weight: 900;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  padding: 0;
+}
+.cash-coin:active { transform: scale(0.94); }
+.cash-coin.counted { box-shadow: 0 0 0 3px #a16207 inset; }
+
+.cash-count {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 26px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+
+.cash-tally-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ff-border);
+}
+.cash-tally-text {
+  flex: 1 1 160px;
+  font-size: 0.9rem;
+  color: var(--ff-text-muted);
+  line-height: 1.35;
+}
+.cash-tally-text strong { color: var(--ff-text); font-size: 1rem; white-space: nowrap; }
+.cash-tally-list { color: var(--ff-text); font-weight: 700; margin-right: 4px; }
+.cash-tally-actions { display: flex; align-items: center; gap: 6px; }
+.cash-exact-btn { flex: 0 0 auto; padding: 0 16px; }
+
+.cash-missing,
+.cash-change-inline {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 800;
+  border-radius: var(--ff-radius-sm);
+  padding: 6px 8px;
+}
+.cash-missing { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
+.cash-change-inline { color: #166534; background: #f0fdf4; border: 1px solid #86efac; }
+
+/* Abrechnen-Dialog kompakt: am Handy (z. B. Pixel 7a mit Browser-Leisten) ohne Scrollen bedienbar */
+.pay-sheet { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
+.pay-sheet-header { gap: 10px; padding: 8px 10px 8px 16px; }
+.pay-sheet-head { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.pay-sheet-head .sheet-title { font-size: 1rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay-sheet-sub { font-size: 0.8rem; font-weight: 700; color: var(--ff-text-muted); }
+.pay-sheet-header .calc-amount-large { font-size: 1.6rem; white-space: nowrap; }
+.pay-sheet-body { gap: 8px; padding: 10px 12px; }
+
+.pay-method-row { display: flex; gap: 6px; }
+.pay-method-row .bill-btn { flex: 1 1 0; min-height: 44px; font-size: 0.9rem; }
+
+.pay-sheet .ff-calc-step { padding: 8px 10px; gap: 6px; }
+.ff-calc-step-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ff-text);
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.ff-calc-step-hint { font-size: 0.8rem; font-weight: 600; color: var(--ff-text-muted); }
+.ff-calc-step-title .tip-badge { margin-left: 0; }
+.calc-inline-input {
+  flex: 0 0 118px;
+  width: 118px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+}
+.calc-quick-row { flex-wrap: nowrap; gap: 6px; margin: 0; }
+.calc-quick-row .bill-btn { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 0.9rem; }
+
+.pay-sheet .cash-notes { gap: 6px; margin-top: 2px; }
+.pay-sheet .cash-note { min-height: 46px; font-size: 1.05rem; border-left-width: 8px; }
+.pay-sheet .cash-coins { margin-top: 2px; }
+.pay-sheet .cash-coin { max-width: 46px; }
+.pay-sheet .cash-tally-bar { margin-top: 0; padding-top: 6px; flex-wrap: nowrap; }
+.pay-sheet .cash-tally-text { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; }
+.pay-sheet .cash-exact-btn { padding: 0 12px; }
+
+.pay-sheet .calc-change-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  text-align: left;
+}
+.pay-sheet .calc-change-box .calc-label { color: var(--ff-success-dark); margin: 0; font-size: 0.85rem; }
+.pay-sheet .calc-change-val { font-size: 1.7rem; }
+.pay-sheet .calc-change-box.is-missing { background: #fef2f2; border-color: #fecaca; }
+.pay-sheet .calc-change-box.is-missing .calc-label,
+.pay-sheet .calc-change-box.is-missing .calc-change-val { color: #b91c1c; }
+.pay-sheet .cash-missing { margin-top: 0; padding: 4px 8px; font-size: 0.85rem; }
+.pay-printer-row { display: flex; align-items: center; gap: 10px; }
+.pay-printer-row .calc-label { flex: 0 0 auto; margin: 0; }
+.pay-printer-row .text-input { flex: 1 1 auto; min-height: 44px; }
+.pay-sheet .sheet-footer { padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
