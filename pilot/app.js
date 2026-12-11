@@ -1,5 +1,6 @@
-import { createApp, ref, computed, onMounted, watch, nextTick } from './assets/vue.esm-browser.prod.js';
+import { createApp, ref, reactive, toRefs, computed, onMounted, watch, nextTick } from './assets/vue.esm-browser.prod.js';
 import { createPilotApi } from './api.js';
+import { useCashCalc, CashCalcPanel } from './cash_calc.js?v=20261211_1';
 
 createApp({
   setup() {
@@ -149,13 +150,7 @@ createApp({
     const showPayModal = ref(false);
     const isCartPayMode = ref(false);
     const payModeAll = ref(true); // true = alles bezahlen, false = ausgewählte
-    const calcWishRaw = ref('0,00');
-    const calcGivenRaw = ref('0,00');
     const calcMethod = ref('bar'); // 'bar' | 'sumup' | 'with_invoice'
-    // Bargeld zählen: Jeder Tipp auf einen Schein / eine Münze landet in cashTallyLog (Cent-Werte, Reihenfolge für „Letzten zurück“).
-    // cashGivenMode: 'exact' = passend (folgt dem Zahlbetrag), 'tally' = gezählte Scheine, 'manual' = getippter Betrag
-    const cashTallyLog = ref([]);
-    const cashGivenMode = ref('exact');
     const selectedThermoTarget = ref(0);
 
     // -------------------------------------------------------------------------
@@ -1922,31 +1917,6 @@ createApp({
       return sum;
     });
 
-    const parseMoneyInput = (val) => {
-      if (typeof val === 'number') return isFinite(val) ? Math.round(val * 100) / 100 : 0;
-      if (!val) return 0;
-      const str = String(val).trim().replace(',', '.');
-      const num = parseFloat(str);
-      return isFinite(num) ? Math.round(num * 100) / 100 : 0;
-    };
-
-    const getCashSuggestions = (amount) => {
-      const a = Math.round((Number(amount) || 0) * 100) / 100;
-      if (a <= 0) return [];
-      const maxTip = Math.max(a * 1.25, a + 5);
-      const tipTarget = Math.round(a * 110) / 100;
-      const set = {};
-      const add = (v) => {
-        v = Math.round(v * 100) / 100;
-        if (v > a && v <= maxTip) set[v.toFixed(2)] = v;
-      };
-      [1, 5, 10, 20, 50].forEach((step) => {
-        add(Math.ceil(a / step) * step);
-        add(Math.ceil(tipTarget / step) * step);
-      });
-      return Object.keys(set).map(k => set[k]).sort((x, y) => x - y).slice(0, 5);
-    };
-
     const amountToPay = computed(() => {
       if (isCartPayMode.value) {
         return cartTotal.value;
@@ -1993,70 +1963,9 @@ createApp({
       return '';
     });
 
-    const calcWish = computed(() => parseMoneyInput(calcWishRaw.value));
-    const calcGiven = computed(() => parseMoneyInput(calcGivenRaw.value));
-
-    const calcTip = computed(() => {
-      const due = Number(amountToPay.value) || 0;
-      const wish = calcWish.value;
-      return Math.max(0, Math.round((wish - due) * 100) / 100);
-    });
-
-    const calcChange = computed(() => {
-      const given = calcGiven.value;
-      const wish = calcWish.value || Number(amountToPay.value) || 0;
-      return Math.max(0, Math.round((given - wish) * 100) / 100);
-    });
-
-    const cashSuggestions = computed(() => getCashSuggestions(amountToPay.value));
-
-    const cashNotes = [5, 10, 20, 50, 100, 200];
-    const cashCoins = [2, 1, 0.5, 0.2, 0.1];
-    const cashPieceLabel = (v) => (v >= 1 ? `${v} €` : `${Math.round(v * 100)} ct`);
-    const cashTallyCounts = computed(() => {
-      const m = {};
-      cashTallyLog.value.forEach(c => { m[c] = (m[c] || 0) + 1; });
-      return m;
-    });
-    const cashCount = (v) => cashTallyCounts.value[Math.round(v * 100)] || 0;
-    const cashTallyText = computed(() => Object.keys(cashTallyCounts.value)
-      .map(Number).sort((a, b) => b - a)
-      .map(c => `${cashTallyCounts.value[c]}× ${cashPieceLabel(c / 100)}`)
-      .join(' + '));
-    const setCalcGivenCents = (cents) => {
-      calcGivenRaw.value = cents > 0 ? (cents / 100).toFixed(2).replace('.', ',') : '0,00';
-    };
-    const addCashPiece = (v) => {
-      if (cashGivenMode.value !== 'tally') cashTallyLog.value = [];
-      cashGivenMode.value = 'tally';
-      cashTallyLog.value = [...cashTallyLog.value, Math.round(v * 100)];
-      setCalcGivenCents(cashTallyLog.value.reduce((a, b) => a + b, 0));
-      vibrate(20);
-    };
-    const undoCashPiece = () => {
-      if (cashTallyLog.value.length <= 1) { setCalcGivenExact(); return; }
-      cashTallyLog.value = cashTallyLog.value.slice(0, -1);
-      setCalcGivenCents(cashTallyLog.value.reduce((a, b) => a + b, 0));
-      vibrate(20);
-    };
-    const resetCashTally = () => {
-      cashTallyLog.value = [];
-      cashGivenMode.value = 'exact';
-    };
-    const onCalcGivenInput = () => {
-      cashTallyLog.value = [];
-      cashGivenMode.value = 'manual';
-    };
-
-    const isWishTooLow = computed(() => {
-      const due = Number(amountToPay.value) || 0;
-      return due > 0 && calcWish.value < (due - 0.005);
-    });
-
-    const isGivenTooLow = computed(() => {
-      const wish = calcWish.value || Number(amountToPay.value) || 0;
-      return wish > 0 && calcGiven.value > 0 && calcGiven.value < (wish - 0.005);
-    });
+    // Abrechnen-Rechner (gemeinsam mit der Kassa, pilot/cash_calc.js)
+    const cashCalc = useCashCalc({ ref, computed, watch, reactive }, amountToPay, vibrate);
+    const { calcWish, calcGiven, calcTip, calcChange, isWishTooLow, isGivenTooLow } = toRefs(cashCalc);
 
     const payButtonText = computed(() => {
       const due = Number(amountToPay.value) || 0;
@@ -2098,13 +2007,6 @@ createApp({
         : `✓ Passend bezahlt (${formatPrice(due)})`;
     });
 
-    watch(calcWish, (newWish) => {
-      if (cashGivenMode.value === 'tally') return; // gezählte Scheine nicht überschreiben – „Noch … fehlen“ zeigt die Lücke
-      if (cashGivenMode.value === 'exact' || calcGiven.value < newWish) {
-        calcGivenRaw.value = newWish > 0 ? newWish.toFixed(2).replace('.', ',') : '0,00';
-      }
-    });
-
     const openCartPayDialog = (method = 'bar') => {
       if (!selectedTable.value || cart.value.length === 0) return;
       const needed = cartTotal.value;
@@ -2123,10 +2025,7 @@ createApp({
       showSubmitModal.value = false;
       showCartModal.value = false;
 
-      const initialStr = needed > 0 ? (Math.round(needed * 100) / 100).toFixed(2).replace('.', ',') : '0,00';
-      calcWishRaw.value = initialStr;
-      calcGivenRaw.value = initialStr;
-      resetCashTally();
+      cashCalc.reset(needed);
       calcMethod.value = method;
       selectedThermoTarget.value = 0;
       showPayModal.value = true;
@@ -2151,28 +2050,13 @@ createApp({
         return;
       }
 
-      const initialStr = needed > 0 ? (Math.round(needed * 100) / 100).toFixed(2).replace('.', ',') : '0,00';
-      calcWishRaw.value = initialStr;
-      calcGivenRaw.value = initialStr;
-      resetCashTally();
+      cashCalc.reset(needed);
       calcMethod.value = forcedMethod || 'bar';
       selectedThermoTarget.value = (tableOrders.value && tableOrders.value.print_targets.length > 0) ? tableOrders.value.print_targets[0].id : 0;
       showPayModal.value = true;
       vibrate(30);
     };
 
-    const setCalcWish = (val) => {
-      const v = Math.round((Number(val) || 0) * 100) / 100;
-      calcWishRaw.value = v > 0 ? v.toFixed(2).replace('.', ',') : '0,00';
-      vibrate(20);
-    };
-
-    const setCalcGivenExact = () => {
-      resetCashTally();
-      const v = calcWish.value || Number(amountToPay.value) || 0;
-      calcGivenRaw.value = v > 0 ? v.toFixed(2).replace('.', ',') : '0,00';
-      vibrate(20);
-    };
 
     const executePayment = async () => {
       if (!tableOrders.value || isSubmitting.value) return;
@@ -2889,23 +2773,8 @@ createApp({
       payCashModal,
       sumupSettings,
       payModeAll,
-      calcWishRaw,
-      calcGivenRaw,
+      cashCalc,
       calcWish,
-      calcGiven,
-      calcTip,
-      calcChange,
-      cashSuggestions,
-      cashNotes,
-      cashCoins,
-      cashPieceLabel,
-      cashCount,
-      cashTallyLog,
-      cashGivenMode,
-      cashTallyText,
-      addCashPiece,
-      undoCashPiece,
-      onCalcGivenInput,
       isWishTooLow,
       isGivenTooLow,
       payButtonText,
@@ -2959,8 +2828,6 @@ createApp({
       openPayDialog,
       openCartPayDialog,
       onPayModalConfirm,
-      setCalcWish,
-      setCalcGivenExact,
       executePayment,
       finishEhrengastTable,
       triggerNachtraeglicheRechnung,
@@ -2989,4 +2856,4 @@ createApp({
       handleStatusAction,
     };
   }
-}).mount('#app');
+}).component('cash-calc-panel', CashCalcPanel).mount('#app');

@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="../pwa-icon-192.png">
   
-  <link rel="stylesheet" href="style.css?v=20261210_11">
+  <link rel="stylesheet" href="style.css?v=20261211_1">
 </head>
 <body>
   <div id="app" v-cloak><!-- Klassen has-cart / has-pay-bar setzt app.js (Einhänge-Element) -->
@@ -1212,112 +1212,8 @@
             <button v-if="!isCartPayMode" class="bill-btn" :class="{ active: calcMethod === 'with_invoice' }" @click="calcMethod = 'with_invoice'">📄 + Rechnung</button>
           </div>
 
-          <!-- SCHRITT 1: Kunde zahlt (inkl. Trinkgeld) -->
-          <section class="ff-calc-step">
-            <div class="ff-calc-step-header">
-              <span class="ff-calc-step-num">1</span>
-              <label class="ff-calc-step-title" for="calc-wish-input">
-                Kunde zahlt
-                <span v-if="calcTip > 0" class="tip-badge">+ {{ formatPrice(calcTip) }} Trinkgeld</span>
-                <span v-else class="ff-calc-step-hint">inkl. Trinkgeld</span>
-              </label>
-              <input
-                id="calc-wish-input"
-                type="text"
-                inputmode="decimal"
-                v-model="calcWishRaw"
-                class="text-input calc-inline-input"
-                :class="{ 'input-highlight': calcTip > 0, 'input-warn': isWishTooLow }">
-            </div>
-            <div class="calc-quick-bills calc-quick-row">
-              <button class="bill-btn" :class="{ active: Math.abs(calcWish - amountToPay) < 0.005 }" @click="setCalcWish(amountToPay)">Passend</button>
-              <button
-                v-for="sug in cashSuggestions.slice(0, 4)"
-                :key="sug"
-                class="bill-btn"
-                :class="{ active: Math.abs(calcWish - sug) < 0.005 }"
-                @click="setCalcWish(sug)">
-                {{ formatPrice(sug).replace(/^€\s*/, '') }}
-              </button>
-            </div>
-            <div v-if="isWishTooLow" class="cash-missing">
-              ⚠ Weniger als offen ({{ formatPrice(amountToPay) }})
-            </div>
-          </section>
-
-          <!-- SCHRITT 2: Gast gibt Bargeld (nur bei Bar / mit Rechnung) -->
-          <section v-if="calcMethod !== 'sumup'" class="ff-calc-step">
-            <div class="ff-calc-step-header">
-              <span class="ff-calc-step-num">2</span>
-              <label class="ff-calc-step-title" for="calc-given-input">
-                Gast gibt Bargeld
-                <span class="ff-calc-step-hint">antippen oder eintippen</span>
-              </label>
-              <input
-                id="calc-given-input"
-                type="text"
-                inputmode="decimal"
-                v-model="calcGivenRaw"
-                @input="onCalcGivenInput"
-                class="text-input calc-inline-input"
-                :class="{ 'input-warn': isGivenTooLow }">
-            </div>
-
-            <!-- Scheine & Münzen antippen: jeder Tipp zählt dazu, Anzahl rechts oben -->
-            <div class="cash-notes" role="group" aria-label="Scheine antippen zum Zählen">
-              <button
-                v-for="n in cashNotes"
-                :key="n"
-                type="button"
-                class="cash-note"
-                :class="['cash-note-' + n, { counted: cashCount(n) > 0 }]"
-                :aria-label="n + '-Euro-Schein' + (cashCount(n) ? ', ' + cashCount(n) + ' gezählt' : '')"
-                @click="addCashPiece(n)">
-                <span class="cash-note-val">{{ n }} €</span>
-                <span v-if="cashCount(n)" class="cash-count" aria-hidden="true">{{ cashCount(n) }}×</span>
-              </button>
-            </div>
-            <div class="cash-coins" role="group" aria-label="Münzen antippen zum Zählen">
-              <button
-                v-for="c in cashCoins"
-                :key="c"
-                type="button"
-                class="cash-coin"
-                :class="{ counted: cashCount(c) > 0 }"
-                :aria-label="cashPieceLabel(c) + '-Münze' + (cashCount(c) ? ', ' + cashCount(c) + ' gezählt' : '')"
-                @click="addCashPiece(c)">
-                {{ cashPieceLabel(c) }}
-                <span v-if="cashCount(c)" class="cash-count" aria-hidden="true">{{ cashCount(c) }}×</span>
-              </button>
-            </div>
-
-            <!-- Gezählt: Zusammenfassung + Korrektur -->
-            <div class="cash-tally-bar">
-              <div class="cash-tally-text" aria-live="polite">
-                <template v-if="cashGivenMode === 'tally'">
-                  <span class="cash-tally-list">{{ cashTallyText }}</span>
-                </template>
-                <template v-else-if="cashGivenMode === 'exact'">Passend gegeben</template>
-                <template v-else>Betrag eingetippt</template>
-              </div>
-              <div class="cash-tally-actions">
-                <button v-if="cashGivenMode === 'tally'" type="button" class="bill-btn cash-exact-btn" @click="undoCashPiece">↶ Zurück</button>
-                <button type="button" class="bill-btn cash-exact-btn" :class="{ active: cashGivenMode === 'exact' }" @click="setCalcGivenExact">Passend</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- Rückgeld bzw. was noch fehlt (nur bei Bar / mit Rechnung) -->
-          <div v-if="calcMethod !== 'sumup'" class="calc-change-box" :class="{ 'is-missing': isGivenTooLow }" aria-live="polite">
-            <template v-if="isGivenTooLow">
-              <span class="calc-label">Fehlt noch</span>
-              <span class="calc-change-val">{{ formatPrice(calcWish - calcGiven) }}</span>
-            </template>
-            <template v-else>
-              <span class="calc-label">Rückgeld</span>
-              <span class="calc-change-val">{{ formatPrice(calcChange) }}</span>
-            </template>
-          </div>
+          <!-- Schritt 1 „Kunde zahlt“, Schritt 2 „Gast gibt Bargeld“, Rückgeld: gemeinsam mit der Kassa (cash_calc.js) -->
+          <cash-calc-panel :calc="cashCalc" :show-cash="calcMethod !== 'sumup'" :format-price="formatPrice" id-prefix="calc"></cash-calc-panel>
 
           <!-- Drucker-Auswahl für Thermobon bei Rechnung -->
           <div v-if="calcMethod === 'with_invoice' && tableOrders.print_targets.length > 0" class="pay-printer-row">
@@ -1540,6 +1436,6 @@
 
   </div>
 
-  <script type="module" src="app.js?v=20261210_11"></script>
+  <script type="module" src="app.js?v=20261211_1"></script>
 </body>
 </html>

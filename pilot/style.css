@@ -3018,7 +3018,8 @@ button:disabled {
 .cash-missing { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
 .cash-change-inline { color: #166534; background: #f0fdf4; border: 1px solid #86efac; }
 
-/* Abrechnen-Dialog kompakt: am Handy (z. B. Pixel 7a mit Browser-Leisten) ohne Scrollen bedienbar */
+/* Abrechnen-Dialog kompakt: am Handy (z. B. Pixel 7a mit Browser-Leisten) ohne Scrollen bedienbar.
+   Gilt auch für den Bezahlbereich der Kassa (.kassa-pay, kassa.html). */
 .pay-sheet { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
 .pay-sheet-header { gap: 10px; padding: 8px 10px 8px 16px; }
 .pay-sheet-head { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
@@ -3030,7 +3031,7 @@ button:disabled {
 .pay-method-row { display: flex; gap: 6px; }
 .pay-method-row .bill-btn { flex: 1 1 0; min-height: 44px; font-size: 0.9rem; }
 
-.pay-sheet .ff-calc-step { padding: 8px 10px; gap: 6px; }
+:is(.pay-sheet, .kassa-pay) .ff-calc-step { padding: 8px 10px; gap: 6px; }
 .ff-calc-step-title {
   flex: 1 1 auto;
   min-width: 0;
@@ -3057,27 +3058,27 @@ button:disabled {
 .calc-quick-row { flex-wrap: nowrap; gap: 6px; margin: 0; }
 .calc-quick-row .bill-btn { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 0.9rem; }
 
-.pay-sheet .cash-notes { gap: 6px; margin-top: 2px; }
-.pay-sheet .cash-note { min-height: 46px; font-size: 1.05rem; border-left-width: 8px; }
-.pay-sheet .cash-coins { margin-top: 2px; }
-.pay-sheet .cash-coin { max-width: 46px; }
-.pay-sheet .cash-tally-bar { margin-top: 0; padding-top: 6px; flex-wrap: nowrap; }
-.pay-sheet .cash-tally-text { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; }
-.pay-sheet .cash-exact-btn { padding: 0 12px; }
+:is(.pay-sheet, .kassa-pay) .cash-notes { gap: 6px; margin-top: 2px; }
+:is(.pay-sheet, .kassa-pay) .cash-note { min-height: 46px; font-size: 1.05rem; border-left-width: 8px; }
+:is(.pay-sheet, .kassa-pay) .cash-coins { margin-top: 2px; }
+:is(.pay-sheet, .kassa-pay) .cash-coin { max-width: 46px; }
+:is(.pay-sheet, .kassa-pay) .cash-tally-bar { margin-top: 0; padding-top: 6px; flex-wrap: nowrap; }
+:is(.pay-sheet, .kassa-pay) .cash-tally-text { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; }
+:is(.pay-sheet, .kassa-pay) .cash-exact-btn { padding: 0 12px; }
 
-.pay-sheet .calc-change-box {
+:is(.pay-sheet, .kassa-pay) .calc-change-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 6px 14px;
   text-align: left;
 }
-.pay-sheet .calc-change-box .calc-label { color: var(--ff-success-dark); margin: 0; font-size: 0.85rem; }
-.pay-sheet .calc-change-val { font-size: 1.7rem; }
-.pay-sheet .calc-change-box.is-missing { background: #fef2f2; border-color: #fecaca; }
-.pay-sheet .calc-change-box.is-missing .calc-label,
-.pay-sheet .calc-change-box.is-missing .calc-change-val { color: #b91c1c; }
-.pay-sheet .cash-missing { margin-top: 0; padding: 4px 8px; font-size: 0.85rem; }
+:is(.pay-sheet, .kassa-pay) .calc-change-box .calc-label { color: var(--ff-success-dark); margin: 0; font-size: 0.85rem; }
+:is(.pay-sheet, .kassa-pay) .calc-change-val { font-size: 1.7rem; }
+:is(.pay-sheet, .kassa-pay) .calc-change-box.is-missing { background: #fef2f2; border-color: #fecaca; }
+:is(.pay-sheet, .kassa-pay) .calc-change-box.is-missing .calc-label,
+:is(.pay-sheet, .kassa-pay) .calc-change-box.is-missing .calc-change-val { color: #b91c1c; }
+:is(.pay-sheet, .kassa-pay) .cash-missing { margin-top: 0; padding: 4px 8px; font-size: 0.85rem; }
 .pay-printer-row { display: flex; align-items: center; gap: 10px; }
 .pay-printer-row .calc-label { flex: 0 0 auto; margin: 0; }
 .pay-printer-row .text-input { flex: 1 1 auto; min-height: 44px; }
