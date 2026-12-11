@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Finanzen</title>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" href="../pwa-icon-192.png">
+  <link rel="stylesheet" href="style.css?v=20261211_1">
+  <link rel="stylesheet" href="finanzen.css?v=20261211_2">
+</head>
+<body class="fin-body">
+  <div id="fin" v-cloak>
+    <header class="fin-header">
+      <a href="../index.php" class="fin-hbtn" aria-label="Zurück zum Hauptmenü">←</a>
+      <div class="fin-title">
+        <strong>Finanzen</strong>
+        <span>{{ fest.name || 'kein aktives Fest' }} · {{ me.label }}</span>
+      </div>
+      <button type="button" class="fin-hbtn" @click="reloadTab" aria-label="Aktualisieren">⟳ <span class="fin-hide-sm">Aktualisieren</span></button>
+    </header>
+
+    <nav class="fin-tabs" role="tablist" aria-label="Bereiche der Finanzverwaltung">
+      <button v-for="t in tabs" :key="t.id" type="button" role="tab" class="fin-tab"
+        :class="{ active: tab === t.id }" :aria-selected="tab === t.id ? 'true' : 'false'" @click="setTab(t.id)">
+        {{ t.icon }} {{ t.label }}
+        <span v-if="t.badge && t.badge()" class="fin-tab-badge">{{ t.badge() }}</span>
+      </button>
+    </nav>
+
+    <div v-if="forbidden" class="fin-panel fin-empty">
+      Keine Berechtigung für die Finanzverwaltung. Ein Admin kann beim Benutzer den Haken „Finanzen“ setzen.
+    </div>
+
+    <main v-else class="fin-main">
+      <!-- ============================== ÜBERSICHT ============================== -->
+      <section v-if="tab === 'overview'" class="fin-section">
+        <div class="fin-filter">
+          <label>Von <input type="datetime-local" v-model="range.von" class="text-input" step="60"></label>
+          <label>Bis <input type="datetime-local" v-model="range.bis" class="text-input" step="60"></label>
+          <button type="button" class="bill-btn" @click="setToday">Heute</button>
+          <button type="button" class="bill-btn" @click="clearRange">Ganzes Fest</button>
+          <button type="button" class="btn-primary-block fin-btn" @click="loadOverview">Anzeigen</button>
+        </div>
+        <p class="fin-hint">Nur Datum = ganzer Tag. Leer = ganzes aktives Fest. Gezählt wird nach Bezahl-Zeit bzw. Kassenabschluss.</p>
+
+        <div v-if="loading.overview" class="fin-empty">Lade Kennzahlen …</div>
+        <template v-else-if="ov">
+          <div class="fin-kpis">
+            <div class="fin-kpi fin-kpi-main">
+              <span>Gesamtumsatz</span>
+              <strong>{{ eur(ov.umsatz_gesamt_kombiniert) }}</strong>
+              <small>{{ eur(ov.verkauf_kellner_direkt) }} Kellner/Direkt + {{ eur(ov.umsatz_bereiche_summe) }} Bereiche<template v-if="Math.abs(ov.verkauf_echt_unzugeordnet) > 0.004"> + {{ eur(ov.verkauf_echt_unzugeordnet) }} sonstig</template></small>
+            </div>
+            <div class="fin-kpi">
+              <span>Kellner / Direktverkauf</span>
+              <strong>{{ eur(ov.verkauf_kellner_direkt) }}</strong>
+              <small>Kellner {{ eur(ov.verkauf_kellner_anteil) }} · Kassa {{ eur(ov.verkauf_direktverkauf_anteil) }}</small>
+            </div>
+            <div class="fin-kpi">
+              <span>Finanzbereiche (Bar …)</span>
+              <strong>{{ eur(ov.umsatz_bereiche_summe) }}</strong>
+              <small>Kassenabschlüsse + Verkauf je Bereich</small>
+            </div>
+            <div class="fin-kpi" :class="ov.gewinn >= 0 ? 'fin-kpi-good' : 'fin-kpi-bad'">
+              <span>Gewinn</span>
+              <strong>{{ eur(ov.gewinn) }}</strong>
+              <small>Umsatz + fixe Einn. − fixe Ausg. − Wareneinsatz</small>
+            </div>
+          </div>
+
+          <div class="fin-grid2">
+            <div class="fin-panel">
+              <h2>Gewinnrechnung</h2>
+              <table class="fin-table fin-calc">
+                <tr><td>Gesamtumsatz</td><td>{{ eur(ov.umsatz_gesamt_kombiniert) }}</td></tr>
+                <tr><td>+ Fixe Einnahmen</td><td>{{ eur(ov.fixe_einnahmen) }}</td></tr>
+                <tr><td>− Fixe Ausgaben</td><td>{{ eur(ov.fixe_ausgaben) }}</td></tr>
+                <tr><td>− Wareneinsatz (Selbstkosten)</td><td>{{ eur(ov.variable_kosten) }}</td></tr>
+                <tr class="fin-sum"><td>= Gewinn</td><td :class="ov.gewinn >= 0 ? 'fin-pos' : 'fin-neg'">{{ eur(ov.gewinn) }}</td></tr>
+              </table>
+            </div>
+            <div class="fin-panel">
+              <h2>Kellner-Kasse (ohne Kassa)</h2>
+              <table class="fin-table fin-calc">
+                <tr><td>Abgerechnet</td><td class="fin-pos">{{ eur(ov.kellner_abgerechnet_umsatz) }}</td></tr>
+                <tr><td>Noch nicht abgerechnet</td><td :class="ov.kellner_nicht_abgerechnet > 0.004 ? 'fin-warn' : ''">{{ eur(ov.kellner_nicht_abgerechnet) }}</td></tr>
+                <tr><td>Trinkgeld laut Abrechnungen</td><td>{{ eur(ov.kellner_abgerechnet_trinkgeld) }}</td></tr>
+                <tr><td>Kassenabschlüsse (Bereiche)</td><td>{{ eur(ov.kassen_umsatz) }}</td></tr>
+              </table>
+              <button v-if="ov.kellner_nicht_abgerechnet > 0.004" type="button" class="bill-btn fin-link-btn" @click="setTab('kellner')">Offene Kellner abrechnen ›</button>
+            </div>
+          </div>
+
+          <div v-if="ov.bereiche_umsatz && ov.bereiche_umsatz.length" class="fin-panel">
+            <h2>Umsatz je Finanzbereich</h2>
+            <table class="fin-table">
+              <thead><tr><th>Bereich</th><th class="num">Kasse</th><th class="num">Umsatz</th></tr></thead>
+              <tbody>
+                <tr v-for="b in ov.bereiche_umsatz" :key="b.id || b.name"><td>{{ b.name }}</td><td class="num">{{ eur(b.kassen_umsatz) }}</td><td class="num"><strong>{{ eur(b.umsatz_gesamt) }}</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div v-if="stock.length" class="fin-panel">
+            <h2>Begrenzte Artikel <small>{{ stockLow.length }} knapp oder aus</small></h2>
+            <div v-if="stockLow.length" class="fin-stock">
+              <span v-for="s in stockLow" :key="s.position_id" class="fin-stock-item" :class="{ out: s.rest <= 0, low: s.rest > 0 }">
+                {{ s.name }} <strong>{{ s.rest <= 0 ? 'aus' : 'noch ' + s.rest }}</strong> <small>/ {{ s.max }}</small>
+              </span>
+            </div>
+            <p v-else class="fin-hint">Alle begrenzten Artikel haben noch mindestens 10 Stück.</p>
+            <details v-if="stock.length > stockLow.length" class="fin-details">
+              <summary>Alle {{ stock.length }} begrenzten Artikel</summary>
+              <div class="fin-stock">
+                <span v-for="s in stock" :key="'a' + s.position_id" class="fin-stock-item" :class="{ out: s.rest <= 0, low: s.rest > 0 && s.rest < 10 }">
+                  {{ s.name }} <strong>{{ s.rest <= 0 ? 'aus' : 'noch ' + s.rest }}</strong> <small>/ {{ s.max }}</small>
+                </span>
+              </div>
+            </details>
+          </div>
+          <p class="fin-hint">Ausführliche Abstimmung (Stornos, Protokoll-Abgleich): <a href="../index.php">Hauptmenü → Finanzen (klassisch)</a>.</p>
+        </template>
+      </section>
+
+      <!-- ============================== KELLNER / KASSA ============================== -->
+      <section v-if="tab === 'kellner' || tab === 'dv'" class="fin-section">
+        <div class="fin-settle-layout">
+          <div class="fin-panel fin-open-list">
+            <h2>{{ tab === 'dv' ? 'Offene Kassa-Schichten' : 'Offene Kellner' }}</h2>
+            <p class="fin-hint">{{ tab === 'dv' ? 'Bezahlt an der Kassa (Direktverkauf), noch nicht abgerechnet.' : 'Bezahlt beim Kellner, noch nicht abgerechnet (ohne Kassa).' }}</p>
+            <div v-if="loading.open" class="fin-empty">Lade …</div>
+            <div v-else-if="!openList.length" class="fin-empty">Alles abgerechnet. 🎉</div>
+            <button v-for="k in openList" :key="k.kellner_login" type="button" class="fin-person"
+              :class="{ active: sel.login === k.kellner_login }" @click="selectPerson(k.kellner_login, k.label)">
+              <span class="fin-person-name">{{ k.label }}</span>
+              <span class="fin-person-meta">{{ k.positionen }} Pos.<template v-if="k.entnahmen || k.zuzahlungen"> · Bewegungen</template></span>
+              <strong>{{ eur(k.umsatz_abgabe) }}</strong>
+            </button>
+            <label class="fin-other">
+              <span>Andere Person</span>
+              <select class="text-input" :value="''" @change="pickOther($event)">
+                <option value="">— wählen —</option>
+                <option v-for="p in people" :key="p.login" :value="p.login">{{ p.label }}</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="fin-panel fin-settle">
+            <div v-if="!sel.login" class="fin-empty">Links eine Person antippen.</div>
+            <template v-else>
+              <div class="fin-settle-head">
+                <h2>{{ sel.label }}</h2>
+                <button type="button" class="fin-link" :aria-expanded="sel.showRange ? 'true' : 'false'" @click="sel.showRange = !sel.showRange">
+                  Zeitraum: {{ sel.von || sel.bis ? 'eingeschränkt' : 'alle offenen' }} {{ sel.showRange ? '▴' : '▾' }}
+                </button>
+              </div>
+              <div v-if="sel.showRange" class="fin-filter">
+                <label>Von <input type="datetime-local" v-model="sel.von" class="text-input" step="60"></label>
+                <label>Bis <input type="datetime-local" v-model="sel.bis" class="text-input" step="60"></label>
+                <button type="button" class="bill-btn" @click="loadPreview">Übernehmen</button>
+                <button v-if="sel.von || sel.bis" type="button" class="bill-btn" @click="sel.von = ''; sel.bis = ''; loadPreview()">Alle offenen</button>
+              </div>
+
+              <div v-if="loading.preview" class="fin-empty">Lade Vorschau …</div>
+              <template v-else-if="preview">
+                <div v-if="!preview.lines.length" class="fin-empty">Keine offenen bezahlten Positionen{{ sel.von || sel.bis ? ' in diesem Zeitraum' : '' }}.</div>
+                <template v-else>
+                  <table class="fin-table fin-calc">
+                    <tr><td>Umsatz offen <small>({{ preview.lines.length }} Pos.<template v-if="preview.zeitraum_von"> · {{ dt(preview.zeitraum_von) }} – {{ dt(preview.zeitraum_bis) }}</template>)</small></td><td>{{ eur(preview.umsatz_soll) }}</td></tr>
+                    <tr><td>− Entnahmen</td><td>{{ eur(preview.movements.entnahmen) }}</td></tr>
+                    <tr><td>+ Zuzahlungen</td><td>{{ eur(preview.movements.zuzahlungen) }}</td></tr>
+                    <tr class="fin-sum"><td>= Erwartete Abgabe</td><td>{{ eur(preview.umsatz_abgabe) }}</td></tr>
+                  </table>
+
+                  <div class="fin-settle-form">
+                    <label>Abgegeben (€)
+                      <input type="text" inputmode="decimal" v-model="sel.abgegeben" class="text-input fin-money" :placeholder="money(preview.umsatz_abgabe)">
+                    </label>
+                    <label>Wechselgeld zurück (€)
+                      <input type="text" inputmode="decimal" v-model="sel.wechsel" class="text-input fin-money" placeholder="0,00">
+                    </label>
+                    <div class="fin-tip" :class="settleTip < -0.004 ? 'neg' : 'pos'">
+                      <span>{{ settleTip < -0.004 ? 'Fehlbetrag' : 'Trinkgeld' }}</span>
+                      <strong>{{ eur(Math.abs(settleTip)) }}</strong>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-primary-block fin-settle-btn" :disabled="busy" @click="settle">
+                    ✓ {{ sel.label }} abrechnen · {{ eur(settleGiven) }} erhalten
+                  </button>
+                </template>
+
+                <div v-if="breakdownNotes.length" class="fin-note">
+                  <div v-for="(n, i) in breakdownNotes" :key="i">{{ n }}</div>
+                </div>
+
+                <details v-if="preview.lines.length" class="fin-details">
+                  <summary>Offene Positionen ({{ preview.lines.length }}) · {{ eur(preview.umsatz_soll) }}</summary>
+                  <table class="fin-table">
+                    <thead><tr><th>Bezahlt</th><th>{{ tab === 'dv' ? 'Bon' : 'Tisch' }}</th><th>Position</th><th class="num">Betrag</th></tr></thead>
+                    <tbody><tr v-for="l in preview.lines" :key="l.rowid"><td>{{ dt(l.bezahlt) }}</td><td>{{ l.tisch_label || l.tischname || l.tisch }}</td><td>{{ l.name }}</td><td class="num">{{ eur(l.betrag) }}</td></tr></tbody>
+                  </table>
+                </details>
+                <details v-if="preview.storno_nach_abrechnung_lines && preview.storno_nach_abrechnung_lines.length" class="fin-details">
+                  <summary>Storno nach Abrechnung ({{ preview.storno_nach_abrechnung_lines.length }})</summary>
+                  <table class="fin-table">
+                    <tbody><tr v-for="l in preview.storno_nach_abrechnung_lines" :key="l.rowid"><td>{{ dt(l.bezahlt) }}</td><td>{{ l.name }}</td><td class="num">{{ eur(l.betrag) }}</td><td>Abrechnung #{{ l.settlement_id }}</td></tr></tbody>
+                  </table>
+                </details>
+              </template>
+
+              <div class="fin-subpanel">
+                <h3>Entnahmen / Zuzahlungen <small>(noch nicht abgerechnet)</small></h3>
+                <p class="fin-hint">Entnahme = Geld aus der Kellnertasche genommen (z. B. Wechselgeld für die Schank). Zuzahlung = Geld dazugegeben.</p>
+                <div class="fin-mov-form">
+                  <input type="text" inputmode="decimal" v-model="mov.betrag" class="text-input fin-money" placeholder="Betrag €" aria-label="Betrag">
+                  <input type="text" v-model="mov.notiz" class="text-input" placeholder="Notiz (optional)" aria-label="Notiz">
+                  <button type="button" class="bill-btn" :disabled="busy" @click="addMovement('entnahme')">− Entnahme</button>
+                  <button type="button" class="bill-btn" :disabled="busy" @click="addMovement('zuzahlung')">+ Zuzahlung</button>
+                </div>
+                <ul v-if="movements.length" class="fin-list">
+                  <li v-for="m in movements" :key="m.id">
+                    <span>{{ m.typ === 'entnahme' ? '− Entnahme' : '+ Zuzahlung' }} <strong>{{ eur(m.betrag) }}</strong><template v-if="m.notiz"> · {{ m.notiz }}</template></span>
+                    <small>{{ dt(m.created_at) }} · {{ m.created_by }}</small>
+                  </li>
+                </ul>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="fin-panel">
+          <h2>Letzte Abrechnungen</h2>
+          <div v-if="!history.length" class="fin-empty">Noch keine.</div>
+          <div v-else class="fin-table-wrap">
+            <table class="fin-table">
+              <thead><tr><th>#</th><th>Zeit</th><th>Person</th><th class="num">Umsatz</th><th class="num">Abgegeben</th><th class="num">Wechselgeld</th><th class="num">Trinkgeld</th><th></th></tr></thead>
+              <tbody>
+                <tr v-for="h in history" :key="h.id" :class="{ voided: h.voided_at && h.voided_at !== '0000-00-00 00:00:00' }">
+                  <td>{{ h.id }}</td><td>{{ dt(h.created_at) }}</td><td>{{ h.kellner_label }}</td>
+                  <td class="num">{{ eur(h.umsatz_soll) }}</td><td class="num">{{ eur(h.betrag_abgegeben) }}</td><td class="num">{{ eur(h.wechselgeld_zurueck) }}</td><td class="num">{{ eur(h.trinkgeld) }}</td>
+                  <td>
+                    <span v-if="h.voided_at && h.voided_at !== '0000-00-00 00:00:00'" class="fin-badge">aufgehoben</span>
+                    <button v-else-if="me.is_super_admin" type="button" class="fin-mini danger" @click="unsettle(h)">Aufheben</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== KASSEN ============================== -->
+      <section v-if="tab === 'kassen'" class="fin-section">
+        <div v-if="loading.kassen" class="fin-empty">Lade Kassen …</div>
+        <template v-else>
+          <div class="fin-kassen">
+            <div v-for="os in kassen.open_sessions" :key="os.session.session_id" class="fin-panel fin-kasse open">
+              <div class="fin-kasse-head"><h2>{{ os.session.name }}</h2><span class="fin-badge good">offen</span></div>
+              <p class="fin-hint">Wechselgeld Start {{ eur(os.session.opening_amount) }} · seit {{ dt(os.session.opened_at) }} · {{ os.session.opened_by }}</p>
+              <ul v-if="os.movements.length" class="fin-list">
+                <li v-for="m in os.movements" :key="m.id"><span>{{ m.typ === 'entnahme' ? '− Entnahme' : '+ Zuzahlung' }} <strong>{{ eur(m.betrag) }}</strong><template v-if="m.notiz"> · {{ m.notiz }}</template></span></li>
+              </ul>
+              <div class="fin-mov-form">
+                <input type="text" inputmode="decimal" v-model="kasseInput(os.session.session_id).betrag" class="text-input fin-money" placeholder="Betrag €" aria-label="Betrag">
+                <input type="text" v-model="kasseInput(os.session.session_id).notiz" class="text-input" placeholder="Kommentar" aria-label="Kommentar">
+                <button type="button" class="bill-btn" @click="kasseMovement(os.session.session_id, 'entnahme')">− Entnahme</button>
+                <button type="button" class="bill-btn" @click="kasseMovement(os.session.session_id, 'zuzahlung')">+ Zuzahlung</button>
+              </div>
+              <div class="fin-kasse-close">
+                <label>Tageslosung (gezählter Kassenstand €)
+                  <input type="text" inputmode="decimal" v-model="kasseInput(os.session.session_id).closing" class="text-input fin-money" placeholder="z. B. 450,00">
+                </label>
+                <div class="fin-tip pos">
+                  <span>Umsatz</span>
+                  <strong>{{ eur(kasseRevenue(os)) }}</strong>
+                </div>
+                <button type="button" class="btn-primary-block fin-danger-btn" @click="kasseClose(os)">Kasse abschließen</button>
+              </div>
+              <p class="fin-hint">Umsatz = Tageslosung − Wechselgeld Start + Entnahmen − Zuzahlungen</p>
+            </div>
+
+            <div v-for="b in closedBereiche" :key="b.id" class="fin-panel fin-kasse">
+              <div class="fin-kasse-head"><h2>{{ b.name }}</h2><span class="fin-badge">geschlossen</span></div>
+              <div class="fin-mov-form">
+                <input type="text" inputmode="decimal" v-model="kasseInput('b' + b.id).opening" class="text-input fin-money" placeholder="Wechselgeld Start €" aria-label="Wechselgeld Start">
+                <button type="button" class="btn-primary-block fin-btn" @click="kasseOpen(b)">Kasse öffnen</button>
+              </div>
+            </div>
+          </div>
+          <div v-if="!kassen.bereiche.length" class="fin-panel fin-empty">Noch kein Kassenbereich. Unten anlegen (z. B. „Bar“).</div>
+
+          <div class="fin-panel">
+            <h2>Finanzbereiche verwalten</h2>
+            <p class="fin-hint">Ein Bereich mit eigener Kasse (z. B. Bar). „Nur Kassenkontrolle“: Kassa des Direktverkaufs zählen, Umsatz aber nicht doppelt rechnen.</p>
+            <div class="fin-mov-form">
+              <input type="text" v-model="newBereich.name" class="text-input" placeholder="Name, z. B. Bar" aria-label="Name des Bereichs">
+              <button type="button" class="bill-btn fin-toggle" :class="{ active: newBereich.kontrolle }" :aria-pressed="newBereich.kontrolle ? 'true' : 'false'" @click="newBereich.kontrolle = !newBereich.kontrolle">{{ newBereich.kontrolle ? '✓ ' : '' }}Nur Kassenkontrolle</button>
+              <button type="button" class="btn-primary-block fin-btn" @click="saveBereich()">Bereich anlegen</button>
+            </div>
+            <div class="fin-table-wrap" v-if="allBereiche.length">
+              <table class="fin-table">
+                <thead><tr><th>Bereich</th><th>Aktiv</th><th>Zählt im Umsatz</th><th></th></tr></thead>
+                <tbody>
+                  <tr v-for="b in allBereiche" :key="b.id">
+                    <td>{{ b.name }}</td>
+                    <td><button type="button" class="fin-mini fin-toggle" :class="{ active: Number(b.is_active) === 1 }" :aria-pressed="Number(b.is_active) === 1 ? 'true' : 'false'" @click="saveBereich(b, { is_active: Number(b.is_active) === 1 ? 0 : 1 })">{{ Number(b.is_active) === 1 ? '✓ aktiv' : 'inaktiv' }}</button></td>
+                    <td><button type="button" class="fin-mini fin-toggle" :class="{ active: Number(b.kontrolle_only) !== 1 }" :aria-pressed="Number(b.kontrolle_only) !== 1 ? 'true' : 'false'" @click="saveBereich(b, { kontrolle_only: Number(b.kontrolle_only) === 1 ? 0 : 1 })">{{ Number(b.kontrolle_only) !== 1 ? '✓ zählt mit' : 'nur Kontrolle' }}</button></td>
+                    <td><button type="button" class="fin-mini danger" @click="deleteBereich(b)">Löschen</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="fin-panel">
+            <h2>Abgeschlossene Kassen</h2>
+            <div class="fin-filter">
+              <label>Von <input type="datetime-local" v-model="kasseHist.von" class="text-input" step="60"></label>
+              <label>Bis <input type="datetime-local" v-model="kasseHist.bis" class="text-input" step="60"></label>
+              <button type="button" class="bill-btn" @click="loadKasseHistory">Anzeigen</button>
+              <a class="bill-btn" :href="kasseCsv('detail')">CSV Detail</a>
+              <a class="bill-btn" :href="kasseCsv('daily')">CSV Tages-Summen</a>
+            </div>
+            <div v-if="!kasseHist.rows.length" class="fin-empty">Keine abgeschlossenen Kassen im Zeitraum.</div>
+            <div v-else class="fin-table-wrap">
+              <table class="fin-table">
+                <thead><tr><th>Abschluss</th><th>Bereich</th><th class="num">Wechselgeld</th><th class="num">Entn.</th><th class="num">Zuz.</th><th class="num">Tageslosung</th><th class="num">Umsatz</th><th></th></tr></thead>
+                <tbody>
+                  <tr v-for="r in kasseHist.rows" :key="r.session.id">
+                    <td>{{ dt(r.session.closed_at) }}</td><td>{{ r.session.bereich_name }}</td>
+                    <td class="num">{{ eur(r.session.opening_amount) }}</td><td class="num">{{ eur(r.entnahmen) }}</td><td class="num">{{ eur(r.zuzahlungen) }}</td>
+                    <td class="num">{{ eur(r.session.closing_amount) }}</td><td class="num"><strong>{{ eur(r.session.revenue_amount) }}</strong></td>
+                    <td><button v-if="me.is_super_admin" type="button" class="fin-mini danger" @click="kasseReopen(r.session)">Aufheben</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ============================== BUCHUNGEN ============================== -->
+      <section v-if="tab === 'buchungen'" class="fin-section">
+        <div class="fin-panel">
+          <h2>{{ bk.id ? 'Buchung bearbeiten' : 'Fixe Einnahme / Ausgabe erfassen' }}</h2>
+          <p class="fin-hint">Z. B. Musik, Zeltmiete, Einkauf Bar. Mit Finanzbereich zählt sie in dessen Auswertung, sonst fürs ganze Fest.</p>
+          <div class="fin-form-grid">
+            <div class="fin-seg" role="radiogroup" aria-label="Typ">
+              <button type="button" role="radio" class="bill-btn" :class="{ active: bk.typ === 'ausgabe' }" :aria-checked="bk.typ === 'ausgabe' ? 'true' : 'false'" @click="bk.typ = 'ausgabe'">− Ausgabe</button>
+              <button type="button" role="radio" class="bill-btn" :class="{ active: bk.typ === 'einnahme' }" :aria-checked="bk.typ === 'einnahme' ? 'true' : 'false'" @click="bk.typ = 'einnahme'">+ Einnahme</button>
+            </div>
+            <label>Beschreibung <input type="text" v-model="bk.bezeichnung" class="text-input" placeholder="z. B. Musik Samstag"></label>
+            <label>Betrag (€) <input type="text" inputmode="decimal" v-model="bk.betrag" class="text-input fin-money" placeholder="0,00"></label>
+            <label>Datum <input type="date" v-model="bk.datum" class="text-input"></label>
+            <label>Bereich
+              <select v-model="bk.bereich_id" class="text-input">
+                <option value="">— ganzes Fest —</option>
+                <option v-for="b in allBereiche" :key="b.id" :value="String(b.id)">{{ b.name }}</option>
+              </select>
+            </label>
+            <label>Kategorie <input type="text" v-model="bk.kategorie" class="text-input" placeholder="optional"></label>
+            <label class="fin-wide">Notiz <input type="text" v-model="bk.notiz" class="text-input" placeholder="optional"></label>
+          </div>
+          <div class="fin-actions">
+            <button type="button" class="btn-primary-block fin-btn" :disabled="busy" @click="saveBooking">{{ bk.id ? 'Änderung speichern' : 'Hinzufügen' }}</button>
+            <button v-if="bk.id" type="button" class="bill-btn" @click="resetBooking">Abbrechen</button>
+          </div>
+        </div>
+        <div class="fin-panel">
+          <h2>Erfasste Buchungen <small>{{ bookings.length }}</small></h2>
+          <div class="fin-booking-sums">
+            <span>Einnahmen <strong class="fin-pos">{{ eur(bookingSums.ein) }}</strong></span>
+            <span>Ausgaben <strong class="fin-neg">{{ eur(bookingSums.aus) }}</strong></span>
+          </div>
+          <div v-if="!bookings.length" class="fin-empty">Noch keine Buchungen.</div>
+          <div v-else class="fin-table-wrap">
+            <table class="fin-table">
+              <thead><tr><th>Datum</th><th>Beschreibung</th><th>Bereich</th><th class="num">Betrag</th><th></th></tr></thead>
+              <tbody>
+                <tr v-for="b in bookings" :key="b.id">
+                  <td>{{ b.datum ? b.datum.split('-').reverse().join('.') : '—' }}</td>
+                  <td>{{ b.bezeichnung }}<small v-if="b.kategorie || b.notiz"> · {{ [b.kategorie, b.notiz].filter(Boolean).join(' · ') }}</small></td>
+                  <td>{{ b.bereich_name || '—' }}</td>
+                  <td class="num" :class="b.typ === 'einnahme' ? 'fin-pos' : 'fin-neg'">{{ b.typ === 'einnahme' ? '+' : '−' }} {{ eur(b.betrag) }}</td>
+                  <td class="fin-row-actions">
+                    <button type="button" class="fin-mini" @click="editBooking(b)">Bearbeiten</button>
+                    <button type="button" class="fin-mini danger" @click="deleteBooking(b)">Löschen</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== BEREICHE ============================== -->
+      <section v-if="tab === 'bereiche'" class="fin-section">
+        <div class="fin-panel">
+          <h2>Auswertung nach Bereich</h2>
+          <div class="fin-filter">
+            <label>Von <input type="datetime-local" v-model="range.von" class="text-input" step="60"></label>
+            <label>Bis <input type="datetime-local" v-model="range.bis" class="text-input" step="60"></label>
+            <label>Bereich
+              <select v-model="brSel" class="text-input">
+                <option value="-1">Alle Bereiche</option>
+                <option v-for="b in allBereiche" :key="b.id" :value="String(b.id)">{{ b.name }}</option>
+                <option value="-2">Kellner / Direktverkauf</option>
+                <option value="0">Unzugeordnet (sonstig)</option>
+              </select>
+            </label>
+            <button type="button" class="btn-primary-block fin-btn" @click="loadBereichEval">Auswerten</button>
+          </div>
+          <div v-if="loading.bereich" class="fin-empty">Rechne …</div>
+          <div v-else-if="brRows.length" class="fin-table-wrap">
+            <table class="fin-table">
+              <thead><tr><th>Bereich</th><th class="num">Kasse</th><th class="num">Verkauf</th><th class="num">Umsatz</th><th class="num">Wareneinsatz</th><th class="num">Fix Einn.</th><th class="num">Fix Ausg.</th><th class="num">Gewinn</th></tr></thead>
+              <tbody>
+                <tr v-for="r in brRows" :key="r.label" :class="{ 'fin-sum': r.total }">
+                  <td>{{ r.label }}</td><td class="num">{{ eur(r.m.kassen_umsatz) }}</td>
+                  <td class="num">{{ r.showVerkauf ? eur(r.m.verkauf_umsatz) : '—' }}</td>
+                  <td class="num">{{ eur(r.m.umsatz_gesamt) }}</td><td class="num">{{ eur(r.m.variable_kosten) }}</td>
+                  <td class="num">{{ eur(r.m.fixe_einnahmen) }}</td><td class="num">{{ eur(r.m.fixe_ausgaben) }}</td>
+                  <td class="num"><strong :class="r.m.gewinn >= 0 ? 'fin-pos' : 'fin-neg'">{{ eur(r.m.gewinn) }}</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="brKd" class="fin-hint">Verkauf aufgeteilt: Kellner {{ eur(brKd.kellner) }} · Kassa {{ eur(brKd.direktverkauf) }}</p>
+          </div>
+        </div>
+        <div class="fin-panel">
+          <h2>Druckziele einem Bereich zuordnen</h2>
+          <p class="fin-hint">Was über ein zugeordnetes Druckziel verkauft wird, zählt zum Bereich (z. B. Druckziel „Bar“ → Bereich Bar). Küche/Schank zählen fest zu Kellner/Direktverkauf.</p>
+          <div v-if="!printMap.print_targets.length" class="fin-empty">Keine weiteren Druckziele vorhanden.</div>
+          <div v-for="pt in printMap.print_targets" :key="pt.print_target" class="fin-map-row">
+            <span>{{ pt.name }}</span>
+            <select class="text-input" :value="String(pt.finance_bereich_id || 0)" @change="savePrintMap(pt, $event.target.value)" :aria-label="'Bereich für ' + pt.name">
+              <option value="0">— Kellner/Direkt bzw. unzugeordnet —</option>
+              <option v-for="b in printMap.bereiche" :key="b.id" :value="String(b.id)">{{ b.name }}</option>
+            </select>
+          </div>
+          <p v-if="printMap.print_targets_kellner_direkt_fixed.length" class="fin-hint">Fest: {{ printMap.print_targets_kellner_direkt_fixed.map(p => p.name).join(', ') }}</p>
+        </div>
+      </section>
+    </main>
+
+    <div v-if="toast" class="toast-msg" :class="toast.kind ? 'toast-' + toast.kind : ''" role="status"><span>{{ toast.icon }}</span> {{ toast.text }}</div>
+  </div>
+  <script type="module" src="finanzen.js?v=20261211_3"></script>
+</body>
+</html>

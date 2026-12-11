@@ -354,9 +354,14 @@ $ffAppTitle = ff_app_title($conn);
                         <a class="nav-link" href="bestell_history.php">Bestell-History</a>
                     </li>
                     <?php endif; ?>
+                    <?php if (!empty($ff_show_finance_menu) || (int) ($_SESSION['admin'] ?? 0) >= 1): ?>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-bold" href="pilot/finanzen.html">📊 Finanzen (neu)</a>
+                    </li>
+                    <?php endif; ?>
                     <?php if (!empty($ff_show_finance_menu)): ?>
                     <li class="nav-item">
-                        <a class="nav-link" href="#financePage" onclick="FinanzAnsicht(); return false;">Finanzen</a>
+                        <a class="nav-link" href="#financePage" onclick="FinanzAnsicht(); return false;">Finanzen (klassisch)</a>
                     </li>
                     <?php endif; ?>
                     <li class="nav-item">
@@ -411,8 +416,11 @@ $ffAppTitle = ff_app_title($conn);
                 <a href="#myOrdersPage" class="list-group-item list-group-item-action" onclick="myOrdersAnsicht(); return false;">Meine offenen Bestellungen</a>
                 <a href="bestell_history.php" class="list-group-item list-group-item-action">Bestell-History</a>
                 <?php endif; ?>
+                <?php if (!empty($ff_show_finance_menu) || (int) ($_SESSION['admin'] ?? 0) >= 1): ?>
+                <a href="pilot/finanzen.html" class="list-group-item list-group-item-action" style="font-weight:700; color:#0f172a;"><span class="ff-menu-ico" aria-hidden="true">📊</span>Finanzen (neu)</a>
+                <?php endif; ?>
                 <?php if (!empty($ff_show_finance_menu)): ?>
-                <a href="#financePage" class="list-group-item list-group-item-action" onclick="FinanzAnsicht(); return false;">Finanzen</a>
+                <a href="#financePage" class="list-group-item list-group-item-action" onclick="FinanzAnsicht(); return false;">Finanzen (klassisch)</a>
                 <?php endif; ?>
                 <?php if (!empty($_SESSION['admin']) && (int)$_SESSION['admin'] >= 1): ?>
                 <a href="admin.php" class="list-group-item list-group-item-action">Admin</a>

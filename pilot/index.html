@@ -1389,6 +1389,24 @@
               <span>{{ terminalMode ? 'EIN' : 'AUS' }}</span>
             </button>
 
+            <a
+              v-if="currentUser && (currentUser.admin > 0 || currentUser.can_finance)"
+              href="finanzen.html"
+              class="bill-btn"
+              style="min-height:48px; text-decoration:none; display:flex; justify-content:space-between; align-items:center; padding:0 14px; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">
+              <span>📊 Finanzen</span>
+              <span>➔</span>
+            </a>
+
+            <a
+              v-if="currentUser && (currentUser.admin > 0 || currentUser.can_direktverkauf)"
+              href="kassa.html"
+              class="bill-btn"
+              style="min-height:48px; text-decoration:none; display:flex; justify-content:space-between; align-items:center; padding:0 14px; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">
+              <span>🧾 Kassa – Direktverkauf</span>
+              <span>➔</span>
+            </a>
+
             <a 
               href="station.html" 
               class="bill-btn" 
