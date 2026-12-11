@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Kassa – Direktverkauf</title>
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="../pwa-icon-192.png">
+  <link rel="stylesheet" href="style.css?v=20261211_1">
+  <link rel="stylesheet" href="kassa.css?v=20261211_3">
+</head>
+<body class="kassa-body">
+  <div id="kassa" v-cloak>
+    <!-- Kopfzeile -->
+    <header class="kassa-header">
+      <a href="../index.php" class="kassa-hbtn kassa-back" aria-label="Zurück zum Hauptmenü">←</a>
+      <div class="kassa-title">
+        <strong>Kassa</strong>
+        <span>{{ fest.name || 'Direktverkauf' }} · {{ user.label }}</span>
+      </div>
+      <div v-if="lastResult" class="kassa-last" title="Zuletzt kassierter Bon">
+        Letzter Bon <strong>#{{ lastResult.bon_id }}</strong>
+      </div>
+      <button type="button" class="kassa-hbtn" @click="openHistory">🧾 <span class="kassa-hbtn-label">Historie</span></button>
+      <button type="button" class="kassa-hbtn" @click="showSettings = true" :title="'Abholbon: ' + printSummary">
+        🖨 <span class="kassa-hbtn-label">{{ printSummary }}</span>
+      </button>
+      <button v-if="canFullscreen" type="button" class="kassa-hbtn" @click="toggleFullscreen" :aria-label="isFullscreen ? 'Vollbild beenden' : 'Vollbild'">⛶</button>
+    </header>
+
+    <div v-if="!isOnline" class="kassa-offline">⚡ Keine Verbindung zum Server – kassieren ist erst wieder möglich, wenn das WLAN zurück ist. Der Bon bleibt erhalten.</div>
+
+    <div v-if="loadError" class="kassa-error-screen">
+      <p>{{ loadError }}</p>
+      <a href="../index.php" class="btn-primary-block" style="max-width:280px;">Zum Hauptmenü</a>
+    </div>
+
+    <main v-else class="kassa-main">
+      <!-- Artikel -->
+      <section class="kassa-menu" aria-label="Artikel">
+        <div class="kassa-types" role="tablist">
+          <button
+            v-for="t in types"
+            :key="t.id"
+            type="button"
+            role="tab"
+            class="kassa-type-btn"
+            :class="{ active: activeType === t.id }"
+            :aria-selected="activeType === t.id ? 'true' : 'false'"
+            @click="selectType(t.id)">
+            {{ t.icon }} {{ t.name }}
+          </button>
+        </div>
+        <div v-if="visibleSubs.length > 1" class="kassa-subs">
+          <button type="button" class="chip-btn" :class="{ active: activeSub === null }" @click="activeSub = null">Alle</button>
+          <button
+            v-for="s in visibleSubs"
+            :key="s.id"
+            type="button"
+            class="chip-btn"
+            :class="{ active: activeSub === s.id }"
+            @click="activeSub = s.id">{{ s.name }}</button>
+        </div>
+
+        <div class="kassa-tiles" ref="tilesEl">
+          <div v-if="isMenuLoading && !items.length" class="kassa-empty">Speisekarte wird geladen …</div>
+          <div v-else-if="!visibleItems.length" class="kassa-empty">Keine Artikel in dieser Kategorie.</div>
+          <div
+            v-for="it in visibleItems"
+            :key="it.id"
+            class="kassa-tile"
+            :class="{ disabled: it.is_locked || it.is_sold_out, 'in-cart': qtyInCart(it.id) > 0 }"
+            :style="{ '--tile-bg': it.resolved_bg || '#ffffff', '--tile-fg': it.resolved_color || '#0f172a' }">
+            <button
+              type="button"
+              class="kassa-tile-main"
+              :disabled="it.is_locked || it.is_sold_out"
+              :aria-label="it.name + ', ' + formatPrice(it.price) + (qtyInCart(it.id) ? ', ' + qtyInCart(it.id) + ' im Bon' : '')"
+              @click="tapItem(it)">
+              <span class="kassa-tile-name">{{ it.name }}</span>
+              <span class="kassa-tile-price">{{ formatPrice(it.price) }}</span>
+              <span v-if="it.is_sold_out" class="kassa-tile-flag">Ausverkauft</span>
+              <span v-else-if="it.is_locked" class="kassa-tile-flag">Gesperrt</span>
+              <span v-else-if="it.is_limited && it.rest !== null && it.rest < 10" class="kassa-tile-flag low">noch {{ it.rest }}</span>
+              <span v-if="it.kassa_only" class="kassa-tile-kassa" title="Nur an der Kassa">Kassa</span>
+            </button>
+            <span v-if="qtyInCart(it.id)" class="kassa-count" aria-hidden="true">{{ qtyInCart(it.id) }}×</span>
+            <button
+              v-if="hasOptions(it) && !(it.is_locked || it.is_sold_out)"
+              type="button"
+              class="kassa-tile-opt"
+              :aria-label="'Optionen für ' + it.name"
+              @click="openOptions(it)">⋯</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bon & Bezahlen -->
+      <aside class="kassa-side" :class="{ 'side-open': sideOpen }" aria-label="Aktueller Bon">
+        <div class="kassa-cart">
+          <div class="kassa-cart-head">
+            <strong>Bon</strong>
+            <span class="kassa-cart-meta">{{ cartCount }} Artikel</span>
+            <strong class="kassa-cart-total" aria-hidden="true">{{ formatPrice(cartTotal) }}</strong>
+            <button v-if="cart.length" type="button" class="kassa-link-btn" @click="clearCart">Leeren</button>
+            <button type="button" class="kassa-link-btn kassa-side-close" @click="sideOpen = false">‹ Artikel</button>
+          </div>
+          <div class="kassa-cart-list">
+            <div v-if="!cart.length" class="kassa-cart-empty">Artikel links antippen.<br>Jeder Tipp = 1 Stück.</div>
+            <div v-for="line in cart" :key="line.key" class="kassa-line" :class="{ 'is-linked': line.linkedParentId }">
+              <div class="kassa-line-info">
+                <span class="kassa-line-name">{{ line.linkedParentId ? '↳ ' : '' }}{{ line.item.name }}</span>
+                <span v-if="lineNote(line)" class="kassa-line-note">{{ lineNote(line) }}</span>
+                <span class="kassa-line-price">{{ line.qty }} × {{ formatPrice(line.unitPrice) }}</span>
+              </div>
+              <div class="kassa-line-qty">
+                <button type="button" class="kassa-qty-btn" :aria-label="'Eins weniger ' + line.item.name" @click="changeQty(line, -1)">−</button>
+                <span class="kassa-qty-val">{{ line.qty }}</span>
+                <button type="button" class="kassa-qty-btn" :aria-label="'Eins mehr ' + line.item.name" :disabled="!canIncrease(line)" @click="changeQty(line, 1)">+</button>
+              </div>
+              <span class="kassa-line-sum">{{ formatPrice(line.qty * line.unitPrice) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="kassa-pay">
+          <div class="kassa-total">
+            <span class="calc-label">Zu zahlen</span>
+            <span class="kassa-total-val calc-amount-large">{{ formatPrice(cartTotal) }}</span>
+          </div>
+          <cash-calc-panel :calc="cashCalc" :show-cash="true" :format-price="formatPrice" id-prefix="kassa"></cash-calc-panel>
+          <button
+            type="button"
+            class="btn-primary-block kassa-pay-btn"
+            :disabled="!canPay"
+            @click="checkout">
+            {{ payButtonText }}
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Hochformat / Handy: Leiste unten öffnet den Bon -->
+    <button v-if="!loadError" type="button" class="kassa-mobile-bar" @click="sideOpen = true" :disabled="!cart.length">
+      <span>{{ cartCount }} Artikel</span>
+      <strong>{{ formatPrice(cartTotal) }}</strong>
+      <span class="kassa-mobile-cta">Bon & bezahlen ›</span>
+    </button>
+
+    <!-- Ergebnis nach dem Kassieren -->
+    <div v-if="showResult && lastResult" class="modal-overlay kassa-result-overlay" @click.self="closeResult">
+      <div class="kassa-result" role="status">
+        <div class="kassa-result-bon">Bon <strong>#{{ lastResult.bon_id }}</strong></div>
+        <div class="kassa-result-grid">
+          <div><span class="calc-label">Bezahlt</span><strong>{{ formatPrice(lastResult.wish) }}</strong></div>
+          <div v-if="lastResult.given > 0"><span class="calc-label">Gegeben</span><strong>{{ formatPrice(lastResult.given) }}</strong></div>
+          <div class="kassa-result-change"><span class="calc-label">Rückgeld</span><strong>{{ formatPrice(lastResult.change) }}</strong></div>
+        </div>
+        <div v-if="lastResult.tip > 0" class="tip-badge" style="align-self:center;">inkl. {{ formatPrice(lastResult.tip) }} Trinkgeld</div>
+        <div class="kassa-result-print" :class="lastResult.printClass">{{ lastResult.printText }}</div>
+        <div class="kassa-result-actions">
+          <button v-if="lastResult.printFailed" type="button" class="bill-btn" @click="openPdf(lastResult.bon_id)">Bon als PDF öffnen</button>
+          <button type="button" class="btn-primary-block" @click="closeResult">Nächster Kunde</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optionen (Beilagen, Zutaten, Notiz, verknüpfte Artikel) -->
+    <div v-if="optItem" class="modal-overlay" @click.self="optItem = null">
+      <div class="bottom-sheet kassa-sheet">
+        <div class="sheet-header">
+          <span class="sheet-title">{{ optItem.name }} · {{ formatPrice(optUnitPrice) }}</span>
+          <button type="button" class="sheet-close-btn" aria-label="Schließen" @click="optItem = null">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="options-group">
+            <div class="options-group-header"><span class="options-group-title">Anzahl</span></div>
+            <div class="kassa-line-qty kassa-opt-qty">
+              <button type="button" class="kassa-qty-btn" aria-label="Eins weniger" :disabled="optQty <= 1" @click="optQty--">−</button>
+              <span class="kassa-qty-val">{{ optQty }}</span>
+              <button type="button" class="kassa-qty-btn" aria-label="Eins mehr" :disabled="optQty >= optMaxQty" @click="optQty++">+</button>
+            </div>
+          </div>
+
+          <div v-if="optItem.linked_articles && optItem.linked_articles.length" class="options-group" :class="{ 'is-set': optLinked.length > 0 }">
+            <div class="options-group-header"><span class="options-group-title">Dazu verrechnen</span></div>
+            <div class="chips-wrap">
+              <button
+                v-for="l in optItem.linked_articles"
+                :key="l.id"
+                type="button"
+                class="chip-btn"
+                :class="{ active: optLinked.includes(Number(l.position_id)) }"
+                :aria-pressed="optLinked.includes(Number(l.position_id)) ? 'true' : 'false'"
+                @click="toggleOptLinked(l.position_id)">
+                {{ optLinked.includes(Number(l.position_id)) ? '✓' : '＋' }} {{ l.name }} ({{ formatPrice(l.price) }})
+              </button>
+            </div>
+          </div>
+
+          <div v-if="optItem.recipe_components && optItem.recipe_components.length" class="options-group recipe-group" :class="{ 'is-set': optRecipeDiff.length > 0 }">
+            <div class="options-group-header"><span class="options-group-title">Zutaten</span></div>
+            <div v-if="optRecipeParts.fixed.length" class="recipe-row">
+              <div class="recipe-row-label">🔒 Immer dabei</div>
+              <div class="recipe-fixed-list">
+                <span v-for="c in optRecipeParts.fixed" :key="'f' + c.bestandteil_id" class="recipe-fixed">{{ c.name }}</span>
+              </div>
+            </div>
+            <div v-if="optRecipeParts.standard.length" class="recipe-row">
+              <div class="recipe-row-label">Standard dabei <span class="recipe-row-hint">– antippen zum Weglassen</span></div>
+              <div class="chips-wrap">
+                <button
+                  v-for="c in optRecipeParts.standard"
+                  :key="'s' + c.bestandteil_id"
+                  type="button"
+                  class="chip-btn recipe-chip"
+                  :class="{ removed: !optRecipe.includes(c.bestandteil_id) }"
+                  :aria-pressed="optRecipe.includes(c.bestandteil_id) ? 'true' : 'false'"
+                  @click="toggleOptRecipe(c.bestandteil_id)">
+                  <template v-if="optRecipe.includes(c.bestandteil_id)">✓ {{ c.name }}</template>
+                  <template v-else><span class="recipe-chip-tag">OHNE</span> <s>{{ c.name }}</s></template>
+                </button>
+              </div>
+            </div>
+            <div v-if="optRecipeParts.extra.length" class="recipe-row">
+              <div class="recipe-row-label">Auf Wunsch dazu <span class="recipe-row-hint">– antippen zum Hinzufügen</span></div>
+              <div class="chips-wrap">
+                <button
+                  v-for="c in optRecipeParts.extra"
+                  :key="'e' + c.bestandteil_id"
+                  type="button"
+                  class="chip-btn recipe-extra"
+                  :class="{ added: optRecipe.includes(c.bestandteil_id) }"
+                  :aria-pressed="optRecipe.includes(c.bestandteil_id) ? 'true' : 'false'"
+                  @click="toggleOptRecipe(c.bestandteil_id)">
+                  <template v-if="optRecipe.includes(c.bestandteil_id)"><span class="recipe-chip-tag">EXTRA</span> {{ c.name }}</template>
+                  <template v-else>＋ {{ c.name }}</template>
+                </button>
+              </div>
+            </div>
+            <div v-if="optRecipeDiff.length" class="recipe-change-summary">Für die Küche: <strong>{{ optRecipeDiff.join(', ') }}</strong></div>
+          </div>
+
+          <div v-if="optItem.beilagen && optItem.beilagen.length" class="options-group" :class="{ 'is-set': optBeilagen.length > 0 }">
+            <div class="options-group-header"><span class="options-group-title">Beilagen & Extras</span></div>
+            <div class="chips-wrap">
+              <button
+                v-for="b in optItem.beilagen"
+                :key="b.id"
+                type="button"
+                class="chip-btn"
+                :class="{ active: optBeilagen.includes(b.name) }"
+                :aria-pressed="optBeilagen.includes(b.name) ? 'true' : 'false'"
+                @click="toggleOptBeilage(b.name)">
+                {{ optBeilagen.includes(b.name) ? '✓' : '＋' }} {{ b.name }}<template v-if="b.price"> (+{{ formatPrice(b.price) }})</template>
+              </button>
+            </div>
+          </div>
+
+          <div class="options-group note-group" :class="{ 'is-set': optNote.trim() !== '' }">
+            <div class="options-group-header">
+              <label class="options-group-title" for="kassa-opt-note">Info für Küche / Bon</label>
+            </div>
+            <input id="kassa-opt-note" v-model="optNote" type="text" class="text-input" maxlength="120" placeholder="z. B. gut durch, ohne Eis …">
+          </div>
+        </div>
+        <div class="sheet-footer">
+          <button type="button" class="btn-primary-block" @click="confirmOptions">
+            {{ optQty }}× in den Bon · {{ formatPrice(optQty * optUnitPrice + optLinkedTotal) }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historie -->
+    <div v-if="showHistory" class="modal-overlay" @click.self="showHistory = false">
+      <div class="bottom-sheet kassa-sheet kassa-history">
+        <div class="sheet-header">
+          <span class="sheet-title">Historie · {{ history.all_users ? 'alle Kassen' : 'meine Bons' }} · heute</span>
+          <button type="button" class="sheet-close-btn" aria-label="Schließen" @click="showHistory = false">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div v-if="historyLoading" class="kassa-empty">Lade Bons …</div>
+          <div v-else-if="!history.bons.length" class="kassa-empty">Heute noch keine Bons.</div>
+          <div v-for="b in history.bons" :key="b.bon_id" class="kassa-hist-bon" :class="{ 'all-cancelled': b.total === 0 && b.cancelled_total > 0 }">
+            <div class="kassa-hist-head">
+              <strong>#{{ b.bon_id }}</strong>
+              <span>{{ b.time }}<template v-if="history.all_users"> · {{ b.kellner }}</template></span>
+              <strong class="kassa-hist-total">{{ formatPrice(b.total) }}</strong>
+            </div>
+            <ul class="kassa-hist-lines">
+              <li v-for="l in b.lines" :key="l.rowid" :class="{ cancelled: l.cancelled }">
+                <span>{{ l.name }}<small v-if="l.zusatzinfo"> · {{ l.zusatzinfo }}</small></span>
+                <span>{{ formatPrice(l.amount) }}<small v-if="l.cancelled"> storniert</small><small v-else-if="l.settled"> abgerechnet</small></span>
+                <button
+                  v-if="user.is_admin && !l.cancelled"
+                  type="button"
+                  class="kassa-link-btn danger"
+                  :aria-label="'Position ' + l.name + ' stornieren'"
+                  @click="stornoRows(b, [l.rowid], l.name)">Storno</button>
+              </li>
+            </ul>
+            <div class="kassa-hist-actions">
+              <button type="button" class="bill-btn" @click="reprint(b.bon_id)">🖨 Abholbon drucken</button>
+              <button type="button" class="bill-btn" @click="openPdf(b.bon_id)">📄 Bon als PDF</button>
+              <button
+                v-if="user.is_admin && b.lines.some(l => !l.cancelled)"
+                type="button"
+                class="bill-btn danger"
+                @click="stornoRows(b, b.lines.filter(l => !l.cancelled).map(l => l.rowid), 'den ganzen Bon')">Bon stornieren</button>
+            </div>
+          </div>
+          <p v-if="!user.is_admin" class="kassa-hint">Stornieren bezahlter Bons nur durch einen Admin.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Einstellungen: Abholbon -->
+    <div v-if="showSettings" class="modal-overlay" @click.self="showSettings = false">
+      <div class="bottom-sheet kassa-sheet">
+        <div class="sheet-header">
+          <span class="sheet-title">Abholbon nach dem Bezahlen</span>
+          <button type="button" class="sheet-close-btn" aria-label="Schließen" @click="showSettings = false">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="options-group">
+            <div class="options-group-header"><span class="options-group-title">Was passiert nach „Bezahlt“?</span></div>
+            <div class="kassa-radio-list" role="radiogroup">
+              <button type="button" class="bill-btn" role="radio" :aria-checked="printMode === 'thermo' ? 'true' : 'false'" :class="{ active: printMode === 'thermo' }" @click="setPrintMode('thermo')">🖨 Abholbon am Bondrucker</button>
+              <button type="button" class="bill-btn" role="radio" :aria-checked="printMode === 'pdf' ? 'true' : 'false'" :class="{ active: printMode === 'pdf' }" @click="setPrintMode('pdf')">📄 Bon als PDF im Browser</button>
+              <button type="button" class="bill-btn" role="radio" :aria-checked="printMode === 'none' ? 'true' : 'false'" :class="{ active: printMode === 'none' }" @click="setPrintMode('none')">— Kein Abholbon</button>
+            </div>
+          </div>
+          <div v-if="printMode === 'thermo'" class="options-group">
+            <div class="options-group-header"><label class="options-group-title" for="kassa-printer">Bondrucker</label></div>
+            <select id="kassa-printer" class="text-input" :value="printer.saved === null ? '' : String(printer.saved)" @change="savePrinter($event.target.value)">
+              <option value="">Automatisch (derzeit {{ printer.auto_label || '?' }})</option>
+              <option v-for="t in printer.targets" :key="t.id" :value="String(t.id)">{{ t.name }}</option>
+            </select>
+            <p class="kassa-hint">Gespeichert für {{ user.label }} – gilt auf allen Geräten dieses Benutzers.</p>
+          </div>
+          <p class="kassa-hint">Bons nur mit „Kassa“-Artikeln (z. B. Eis, Mehlspeise) brauchen keinen Abholbon und werden nicht gedruckt.</p>
+          <a href="../index.php" class="kassa-hint-link">Rückfall: Hauptmenü → „Direktverkauf (klassisch)“</a>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="toast" class="toast-msg" :class="toast.kind ? 'toast-' + toast.kind : ''" role="status">
+      <span>{{ toast.icon }}</span> {{ toast.text }}
+    </div>
+  </div>
+
+  <script type="module" src="kassa.js?v=20261211_2"></script>
+</body>
+</html>

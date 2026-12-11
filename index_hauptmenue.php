@@ -337,7 +337,10 @@ $ffAppTitle = ff_app_title($conn);
                     <?php endif; ?>
                     <?php if (!empty($ff_can_direktverkauf)): ?>
                     <li class="nav-item">
-                        <a class="nav-link" href="#Direktverkauf" onclick="Direktverkauf(); return false;">Direktverkauf</a>
+                        <a class="nav-link text-warning fw-bold" href="pilot/kassa.html">🧾 Kassa – Direktverkauf (neu)</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#Direktverkauf" onclick="Direktverkauf(); return false;">Direktverkauf (klassisch)</a>
                     </li>
                     <?php endif; ?>
                     <li class="nav-item">
@@ -400,7 +403,8 @@ $ffAppTitle = ff_app_title($conn);
                 <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($ff_can_direktverkauf)): ?>
-                <a href="#Direktverkauf" class="list-group-item list-group-item-action" onclick="Direktverkauf(); return false;">Direktverkauf</a>
+                <a href="pilot/kassa.html" class="list-group-item list-group-item-action" style="font-weight:700; color:#0f172a;"><span class="ff-menu-ico" aria-hidden="true">🧾</span>Kassa – Direktverkauf (neu)</a>
+                <a href="#Direktverkauf" class="list-group-item list-group-item-action" onclick="Direktverkauf(); return false;">Direktverkauf (klassisch)</a>
                 <?php endif; ?>
                 <a href="#MitarbeiterVerpflegungPage" class="list-group-item list-group-item-action" onclick="MitarbeiterVerpflegungAnsicht(); return false;">Mitarbeiter-Verpflegung</a>
                 <?php if (empty($ff_dv_only_ui)): ?>
