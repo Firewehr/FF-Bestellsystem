@@ -22,6 +22,7 @@ require_once __DIR__ . '/ff_printer_jobs.php';
 require_once __DIR__ . '/ff_order_flow.php';
 require_once __DIR__ . '/ff_auto_print.php';
 require_once __DIR__ . '/ff_payment.php';
+require_once __DIR__ . '/ff_direct_sale.php';
 require_once __DIR__ . '/ff_rechnungen_ensure_columns.php';
 require_once __DIR__ . '/ff_bestellung_verschieben.php';
 require_once __DIR__ . '/ff_schema_helpers.php';
@@ -3812,6 +3813,105 @@ function ff_selftests_run(mysqli $conn, string $mode = 'all'): array
                 ?? ff_st_expect_same(2, $res['stornoed'], 'storniert (offen + bezahlt)')
                 ?? ff_st_expect_same(1, $res['skipped'], 'übersprungen (schon storniert)')
                 ?? ff_st_expect_same(1, ff_st_flow_state($c, $paid)['delete'], 'bezahlte Zeile storniert');
+        });
+
+        $g = 'Abläufe: Direktverkauf (Kassa)';
+
+        // Bon-Zähler gehört dem echten Tag: Wert und Settings-Cache nach jedem Test zurücksetzen (DB rollt ohnehin zurück)
+        $dsBonKey = 'bon_next_' . ff_direktverkauf_today_ymd();
+        $dsBonRaw = (string) (ff_st_fetch_one($conn, 'SELECT v FROM settings WHERE k = ?', 's', [$dsBonKey])['v'] ?? '');
+        $dsRestore = static function (mysqli $c) use ($dsBonKey, $dsBonRaw): void {
+            ff_settings_cache($c, ['v' => $dsBonRaw !== '' ? $dsBonRaw : '1'], $dsBonKey);
+        };
+        $dsNext = static function (mysqli $c) use ($dsBonKey): int {
+            return (int) (ff_st_fetch_one($c, 'SELECT v FROM settings WHERE k = ?', 's', [$dsBonKey])['v'] ?? 1);
+        };
+
+        $check($g, 'Kassieren legt alle Zeilen bezahlt mit Bon-Nummer an (Feldwerte wie alter Direktverkauf)', function (mysqli $c) use ($dsRestore, $dsNext) {
+            try {
+                $p1 = ff_st_position($c, 4.5);
+                $p2 = ff_st_position($c, 3.0);
+                $before = $dsNext($c);
+                $prep = ff_direct_sale_prepare_items($c, [
+                    ['position_id' => $p1, 'quantity' => 2],
+                    ['position_id' => $p2, 'quantity' => 1, 'zusatzinfo' => 'ohne Eis'],
+                ], 0);
+                $res = ff_direct_sale_checkout($c, 'zz_selftest_kassa', $prep, 0, 'after');
+                $expectBon = sprintf('%02d-%03d', ff_direktverkauf_bon_today_day(), max(1, $before));
+                $row = ff_st_fetch_one($c, 'SELECT * FROM bestellungen WHERE rowid = ?', 'i', [$res['rowids'][0]]);
+                $note = ff_st_fetch_one($c, 'SELECT Zusatzinfo FROM bestellungen WHERE rowid = ?', 'i', [$res['rowids'][2]]);
+                $cnt = (int) (ff_st_fetch_one($c, 'SELECT COUNT(*) AS c FROM bestellungen WHERE bon_id = ? AND tischnummer = 999999', 's', [$res['bon_id']])['c'] ?? 0);
+                return ff_st_expect_same($expectBon, $res['bon_id'], 'Bon-Nummer')
+                    ?? ff_st_expect_same(max(1, $before) + 1, $dsNext($c), 'Zähler weitergezählt')
+                    ?? ff_st_expect_same(3, $cnt, 'Zeilen')
+                    ?? ff_st_expect_same(12.0, round($res['total'], 2), 'Summe')
+                    ?? ff_st_expect_fields([
+                        'tischnummer' => 999999, 'bestellt' => 0, 'kueche' => 1, 'ausgeliefert' => 0,
+                        'kellner' => 'zz_selftest_kassa', 'kellnerZahlung' => 'zz_selftest_kassa', 'bon_id' => $res['bon_id'],
+                    ], $row, 'Zeile')
+                    ?? ff_st_expect_same(true, ff_bestellung_row_is_paid_simple($row), 'bezahlt')
+                    ?? ff_st_expect_same(true, (string) $row['zeitKueche'] !== '0000-00-00 00:00:00', 'Küche fertig (Zeit gesetzt)')
+                    ?? ff_st_expect_same('ohne Eis', (string) $note['Zusatzinfo'], 'Notiz');
+            } finally {
+                $dsRestore($c);
+            }
+        });
+
+        $check($g, 'Zahlungsmodus „sofort“: Küche/Schank bekommen den Bon offen; Nur-Kassa-Artikel gleich ausgeliefert', function (mysqli $c) use ($dsRestore) {
+            try {
+                $food = ff_st_position($c, 5.0);
+                $kassa = ff_st_position($c, 2.0);
+                ff_st_exec($c, 'UPDATE positionen SET kassa_only = 1 WHERE rowid = ?', 'i', [$kassa]);
+                $prep = ff_direct_sale_prepare_items($c, [['position_id' => $food], ['position_id' => $kassa]], 0);
+                $res = ff_direct_sale_checkout($c, 'zz_selftest_kassa', $prep, 0, 'instant');
+                $f = ff_st_fetch_one($c, 'SELECT kueche, zeitKueche, ausgeliefert FROM bestellungen WHERE rowid = ?', 'i', [$res['rowids'][0]]);
+                $k = ff_st_fetch_one($c, 'SELECT kueche, ausgeliefert FROM bestellungen WHERE rowid = ?', 'i', [$res['rowids'][1]]);
+                return ff_st_expect_fields(['kueche' => 0, 'zeitKueche' => '0000-00-00 00:00:00', 'ausgeliefert' => 0], $f, 'Speise')
+                    ?? ff_st_expect_fields(['kueche' => 1, 'ausgeliefert' => 1], $k, 'Nur-Kassa');
+            } finally {
+                $dsRestore($c);
+            }
+        });
+
+        $check($g, 'Kapazität reicht nicht: nichts gebucht, keine Bon-Nummer verbraucht', function (mysqli $c) use ($dsRestore, $dsNext) {
+            try {
+                $p = ff_st_position($c, 5.0, 2);
+                ff_st_order($c, $p, ['paid' => true]);
+                $before = $dsNext($c);
+                $prep = ff_direct_sale_prepare_items($c, [['position_id' => $p, 'quantity' => 2]], 0);
+                try {
+                    ff_direct_sale_checkout($c, 'zz_selftest_kassa', $prep, 0, 'after');
+                    return 'Abbruch wegen Kapazität erwartet';
+                } catch (FfDirectSaleError $e) {
+                    $code = $e->errorCode;
+                }
+                $rows = (int) (ff_st_fetch_one($c, "SELECT COUNT(*) AS c FROM bestellungen WHERE position = ? AND kellner = 'zz_selftest_kassa'", 'i', [$p])['c'] ?? 0);
+                return ff_st_expect_same('max_cap', $code, 'Fehlercode')
+                    ?? ff_st_expect_same(0, $rows, 'keine Zeilen')
+                    ?? ff_st_expect_same($before, $dsNext($c), 'Zähler unverändert');
+            } finally {
+                $dsRestore($c);
+            }
+        });
+
+        $check($g, 'Zwei Bons hintereinander bekommen fortlaufende Nummern; leerer Bon wird abgelehnt', function (mysqli $c) use ($dsRestore) {
+            try {
+                $p = ff_st_position($c, 1.0);
+                $a = ff_direct_sale_checkout($c, 'zz_selftest_kassa', ff_direct_sale_prepare_items($c, [['position_id' => $p]], 0), 0, 'after');
+                $b = ff_direct_sale_checkout($c, 'zz_selftest_kassa', ff_direct_sale_prepare_items($c, [['position_id' => $p]], 0), 0, 'after');
+                $na = (int) substr($a['bon_id'], 3);
+                $nb = (int) substr($b['bon_id'], 3);
+                try {
+                    ff_direct_sale_prepare_items($c, [], 0);
+                    return 'leerer Bon hätte abgelehnt werden müssen';
+                } catch (FfDirectSaleError $e) {
+                    $empty = $e->errorCode;
+                }
+                return ff_st_expect_same($na + 1, $nb, 'fortlaufend')
+                    ?? ff_st_expect_same('empty_cart', $empty, 'leerer Bon');
+            } finally {
+                $dsRestore($c);
+            }
         });
 
         $g = 'Code-Hygiene';
