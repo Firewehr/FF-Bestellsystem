@@ -1178,6 +1178,16 @@ createApp({
       return diffs;
     };
 
+    // Zutaten für den Dialog getrennt nach: fest / Standard (weglassbar) / auf Wunsch (hinzufügbar)
+    const recipeParts = (item) => {
+      const rc = (item && item.recipe_components) || [];
+      return {
+        fixed: rc.filter(c => !c.optional_enabled),
+        standard: rc.filter(c => c.optional_enabled && c.default_selected),
+        extra: rc.filter(c => c.optional_enabled && !c.default_selected),
+      };
+    };
+
     const toggleBeilage = (name, pIdx = null) => {
       const targetIdx = pIdx !== null ? pIdx : activePortionIndex.value;
       const p = portions.value[targetIdx];
@@ -2785,6 +2795,8 @@ createApp({
       visiblePortionIndexes,
       isPortionCustomized,
       portionHasRecipeDiff,
+      recipeParts,
+      getRecipeDiff,
       portionHasChoice,
       portionColorVars,
       optionGroupsPreview,

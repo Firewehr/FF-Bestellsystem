@@ -878,28 +878,60 @@
                   class="text-input note-textarea"></textarea>
               </div>
 
-              <!-- Rezeptur / Zutaten (aus DB) -->
-              <div v-if="activeOptionItem.recipe_components && activeOptionItem.recipe_components.length > 0" class="options-group" :class="{ 'is-set': portionHasRecipeDiff(portions[pIdx]) }">
+              <!-- Zutaten (aus Rezeptur): drei klar getrennte Zeilen
+                   1. Immer dabei (fest, nicht änderbar)
+                   2. Standard, zum Weglassen antippen (default_selected)
+                   3. Auf Wunsch dazu, zum Hinzufügen antippen (optional, nicht Standard) -->
+              <div v-if="activeOptionItem.recipe_components && activeOptionItem.recipe_components.length > 0" class="options-group recipe-group" :class="{ 'is-set': portionHasRecipeDiff(portions[pIdx]) }">
                 <div class="options-group-header">
-                  <span class="options-group-title">Rezeptur</span>
-                  <span class="options-group-sub">Optionale Bestandteile abwählbar</span>
+                  <span class="options-group-title">Zutaten</span>
                 </div>
-                <div class="chips-wrap">
-                  <template v-for="c in activeOptionItem.recipe_components" :key="c.bestandteil_id">
-                    <span v-if="!c.optional_enabled" class="chip-btn fixed" title="Fester Bestandteil">
-                      🔒 {{ c.name }} <span v-if="c.menge" style="opacity:0.85;">({{ c.menge }} {{ c.einheit }})</span>
-                    </span>
-                    <button 
-                      v-else
+
+                <div v-if="recipeParts(activeOptionItem).fixed.length" class="recipe-row">
+                  <div class="recipe-row-label">🔒 Immer dabei</div>
+                  <div class="recipe-fixed-list">
+                    <span v-for="c in recipeParts(activeOptionItem).fixed" :key="'f' + c.bestandteil_id" class="recipe-fixed">{{ c.name }}</span>
+                  </div>
+                </div>
+
+                <div v-if="recipeParts(activeOptionItem).standard.length" class="recipe-row">
+                  <div class="recipe-row-label">Standard dabei <span class="recipe-row-hint">– antippen zum Weglassen</span></div>
+                  <div class="chips-wrap">
+                    <button
+                      v-for="c in recipeParts(activeOptionItem).standard"
+                      :key="'s' + c.bestandteil_id"
                       type="button"
                       class="chip-btn recipe-chip"
                       :class="{ removed: !isRecipeComponentSelected(c.bestandteil_id, pIdx) }"
                       :aria-pressed="isRecipeComponentSelected(c.bestandteil_id, pIdx) ? 'true' : 'false'"
+                      :aria-label="isRecipeComponentSelected(c.bestandteil_id, pIdx) ? c.name + ' ist dabei – antippen zum Weglassen' : 'Ohne ' + c.name + ' – antippen, um es wieder dazuzugeben'"
                       @click="toggleRecipeComponent(c.bestandteil_id, pIdx)">
-                      <span v-if="isRecipeComponentSelected(c.bestandteil_id, pIdx)">✓ {{ c.name }}</span>
-                      <span v-else>✕ Ohne {{ c.name }}</span>
+                      <template v-if="isRecipeComponentSelected(c.bestandteil_id, pIdx)">✓ {{ c.name }}</template>
+                      <template v-else><span class="recipe-chip-tag">OHNE</span> <s>{{ c.name }}</s></template>
                     </button>
-                  </template>
+                  </div>
+                </div>
+
+                <div v-if="recipeParts(activeOptionItem).extra.length" class="recipe-row">
+                  <div class="recipe-row-label">Auf Wunsch dazu <span class="recipe-row-hint">– antippen zum Hinzufügen</span></div>
+                  <div class="chips-wrap">
+                    <button
+                      v-for="c in recipeParts(activeOptionItem).extra"
+                      :key="'e' + c.bestandteil_id"
+                      type="button"
+                      class="chip-btn recipe-extra"
+                      :class="{ added: isRecipeComponentSelected(c.bestandteil_id, pIdx) }"
+                      :aria-pressed="isRecipeComponentSelected(c.bestandteil_id, pIdx) ? 'true' : 'false'"
+                      :aria-label="isRecipeComponentSelected(c.bestandteil_id, pIdx) ? 'Extra ' + c.name + ' – antippen zum Entfernen' : c.name + ' dazugeben'"
+                      @click="toggleRecipeComponent(c.bestandteil_id, pIdx)">
+                      <template v-if="isRecipeComponentSelected(c.bestandteil_id, pIdx)"><span class="recipe-chip-tag">EXTRA</span> {{ c.name }}</template>
+                      <template v-else>＋ {{ c.name }}</template>
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="portionHasRecipeDiff(portions[pIdx])" class="recipe-change-summary">
+                  Für die Küche: <strong>{{ getRecipeDiff(activeOptionItem, portions[pIdx].selectedRecipeComponents || []).join(', ') }}</strong>
                 </div>
               </div>
 
